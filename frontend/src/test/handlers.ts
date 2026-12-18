@@ -17,7 +17,7 @@ export const api = (path: string) => `*/api${path}`
 const PAGE_SIZE = 20
 
 /** Offset-backed fake of DRF cursor pagination (the client treats `cursor` as opaque). */
-function cursorPage(items: Tweet[], request: Request, path: string): CursorPage<Tweet> {
+function cursorPage<T>(items: T[], request: Request, path: string): CursorPage<T> {
   const offset = Number(new URL(request.url).searchParams.get('cursor') ?? 0)
   const results = items.slice(offset, offset + PAGE_SIZE)
   const nextOffset = offset + PAGE_SIZE
@@ -151,13 +151,15 @@ export const handlers: RequestHandler[] = [
   }),
 
   http.get(api('/notifications/'), ({ request }) =>
-    HttpResponse.json(numberPage(db.notifications, request, '/notifications/')),
+    HttpResponse.json(cursorPage(db.notifications, request, '/notifications/')),
   ),
   http.get(api('/notifications/unread-count/'), () =>
     HttpResponse.json({ count: db.notifications.filter((n) => !n.read).length }),
   ),
-  http.post(api('/notifications/mark-read/'), () => {
-    db.notifications = db.notifications.map((n) => ({ ...n, read: true }))
+  http.post(api('/notifications/mark-read/'), async ({ request }) => {
+    const body = ((await request.json().catch(() => ({}))) ?? {}) as { up_to_id?: number }
+    const upTo = body.up_to_id ?? Infinity
+    db.notifications = db.notifications.map((n) => (n.id <= upTo ? { ...n, read: true } : n))
     return new HttpResponse(null, { status: 204 })
   }),
 

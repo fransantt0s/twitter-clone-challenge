@@ -58,6 +58,20 @@ describe('ComposeBox', () => {
     expect(textbox).toHaveValue('')
   })
 
+  it('shows the new tweet on my cached profile without waiting for a refetch', async () => {
+    loginAs()
+    const { user } = renderApp('/demo')
+    expect(await screen.findByText('No tweets yet.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('link', { name: 'Home' }))
+    await user.type(await screen.findByRole('textbox', { name: "What's happening?" }), 'Fresh one')
+    await user.click(screen.getByRole('button', { name: 'Post' }))
+    await screen.findByRole('article')
+    await user.click(screen.getByRole('link', { name: 'Profile' }))
+
+    expect(await screen.findByText('Fresh one')).toBeInTheDocument()
+  })
+
   it('shows server error', async () => {
     server.use(
       http.post(api('/tweets/'), () =>

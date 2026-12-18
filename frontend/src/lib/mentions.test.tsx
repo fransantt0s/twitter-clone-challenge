@@ -20,6 +20,12 @@ describe('linkifyMentions', () => {
     expect(screen.getByTestId('text')).toHaveTextContent('hello @ana and @Juan_P!')
   })
 
+  it('matches the backend boundary rule for accented text (josé@ana)', () => {
+    renderText('josé@ana')
+
+    expect(screen.getByRole('link', { name: '@ana' })).toHaveAttribute('href', '/ana')
+  })
+
   it('ignores emails and too-short handles', () => {
     renderText('mail a@b.com or ping @ab')
 

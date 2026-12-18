@@ -1,8 +1,11 @@
 import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { addNotification, db, loginAs } from '../../test/fixtures'
+import { api } from '../../test/handlers'
 import { renderApp } from '../../test/render'
+import { server } from '../../test/server'
 
 const juan = { username: 'juan', display_name: 'Juan Pérez' }
 
@@ -54,6 +57,26 @@ describe('NotificationsPage', () => {
 
     expect(await nav.findByRole('link', { name: 'Notifications' })).toBeInTheDocument()
     expect(db.notifications.every((n) => n.read)).toBe(true)
+  })
+
+  it('only marks what was shown: a notification arriving meanwhile stays unread', async () => {
+    addNotification()
+    let sentUpTo: number | undefined
+    server.use(
+      http.post(api('/notifications/mark-read/'), async ({ request }) => {
+        sentUpTo = ((await request.json()) as { up_to_id: number }).up_to_id
+        addNotification({ actor: juan }) // arrives between list load and mark-read
+        db.notifications = db.notifications.map((n) =>
+          n.id <= sentUpTo! ? { ...n, read: true } : n,
+        )
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    await openNotifications()
+    const nav = within(screen.getByRole('navigation', { name: 'Primary' }))
+
+    expect(await nav.findByRole('link', { name: 'Notifications (1 unread)' })).toBeInTheDocument()
+    expect(sentUpTo).toBe(db.notifications[1].id)
   })
 
   it('shows empty state', async () => {
