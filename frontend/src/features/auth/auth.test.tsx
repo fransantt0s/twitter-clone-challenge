@@ -66,13 +66,13 @@ describe('authentication flow', () => {
     await user.type(screen.getByLabelText('Password'), 'password123')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
 
-    expect(await screen.findByTestId('route-settings-profile')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Edit profile' })).toBeInTheDocument()
   })
 
   it('redirects to login on 401 and returns after login', async () => {
     loginAs()
     const { user } = renderApp('/settings/profile')
-    await screen.findByTestId('route-settings-profile')
+    await screen.findByRole('heading', { name: 'Edit profile' })
 
     server.use(http.get(api('/expired/'), () => HttpResponse.json({}, { status: 401 })))
     await act(async () => {
@@ -83,7 +83,7 @@ describe('authentication flow', () => {
     await user.type(screen.getByLabelText('Email'), 'demo@flock.dev')
     await user.type(screen.getByLabelText('Password'), 'password123')
     await user.click(screen.getByRole('button', { name: 'Log in' }))
-    expect(await screen.findByTestId('route-settings-profile')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Edit profile' })).toBeInTheDocument()
   })
 
   it('logs out', async () => {

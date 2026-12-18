@@ -14,8 +14,9 @@ describe('ProfilePage', () => {
     follow('ana', 'juan')
     db.tweets.push(makeTweet({ text: 'Ana writes things', author: ana }))
     renderApp('/ana')
+    await screen.findByRole('main')
 
-    expect(await main().findByRole('heading', { name: 'Ana Torres' })).toBeInTheDocument()
+    expect(await main().findByRole('heading', { name: 'Ana Torres', level: 1 })).toBeInTheDocument()
     expect(main().getByText('Frontend engineer.')).toBeInTheDocument()
     expect(main().getByRole('link', { name: '2 Followers' })).toHaveAttribute(
       'href',
@@ -32,6 +33,7 @@ describe('ProfilePage', () => {
   it('follows a user and updates follower count', async () => {
     loginAs()
     const { user } = renderApp('/ana')
+    await screen.findByRole('main')
 
     await user.click(await main().findByRole('button', { name: 'Follow' }))
 
@@ -44,6 +46,7 @@ describe('ProfilePage', () => {
     loginAs()
     follow('demo', 'ana')
     const { user } = renderApp('/ana')
+    await screen.findByRole('main')
 
     await user.click(await main().findByRole('button', { name: 'Following' }))
 
@@ -57,6 +60,7 @@ describe('ProfilePage', () => {
   it('shows edit link on own profile and no follow button', async () => {
     loginAs()
     renderApp('/demo')
+    await screen.findByRole('main')
 
     expect(await main().findByRole('link', { name: 'Edit profile' })).toHaveAttribute(
       'href',
@@ -68,6 +72,7 @@ describe('ProfilePage', () => {
   it('shows not-found message for unknown user', async () => {
     loginAs()
     renderApp('/ghost_user')
+    await screen.findByRole('main')
 
     expect(await main().findByText("This account doesn't exist")).toBeInTheDocument()
   })

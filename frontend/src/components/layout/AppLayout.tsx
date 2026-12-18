@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom'
 
 import { useAuth } from '../../features/auth/useAuth'
+import { WhoToFollow } from '../../features/profile/WhoToFollow'
 import { FeatherIcon } from '../icons'
 import { AccountMenu } from './AccountMenu'
 import { PrimaryNav } from './PrimaryNav'
@@ -39,7 +40,9 @@ export function AppLayout() {
         </main>
       </div>
 
-      <RightSidebar />
+      <RightSidebar>
+        <WhoToFollow />
+      </RightSidebar>
 
       {/* One account menu, positioned by breakpoint: mobile top-right, rail bottom from sm. */}
       <div className="fixed right-3 top-1.5 z-30 sm:bottom-4 sm:left-[max(0.75rem,calc((100vw-72rem)/2+0.75rem))] sm:right-auto sm:top-auto lg:w-56">

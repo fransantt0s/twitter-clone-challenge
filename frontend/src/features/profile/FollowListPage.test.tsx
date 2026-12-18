@@ -12,6 +12,7 @@ describe('FollowListPage', () => {
     follow('juan', 'ana')
     follow('ana', 'marta')
     const { user } = renderApp('/ana/followers')
+    await screen.findByRole('main')
 
     expect(await main().findByRole('link', { name: 'Juan Pérez' })).toBeInTheDocument()
     expect(main().getByRole('link', { name: 'Followers' })).toHaveAttribute('aria-current', 'page')
@@ -27,6 +28,7 @@ describe('FollowListPage', () => {
     follow('demo', 'ana')
     follow('juan', 'ana')
     const { user } = renderApp('/ana/followers')
+    await screen.findByRole('main')
 
     const myRow = (await main().findByRole('link', { name: 'Demo User' })).closest('li')!
     expect(within(myRow).queryByRole('button')).not.toBeInTheDocument()
@@ -43,6 +45,7 @@ describe('FollowListPage', () => {
       follow(`fan${i}`, 'ana')
     }
     const { user } = renderApp('/ana/followers')
+    await screen.findByRole('main')
     expect(await main().findAllByRole('listitem')).toHaveLength(20)
 
     await user.click(main().getByRole('button', { name: 'Load more' }))

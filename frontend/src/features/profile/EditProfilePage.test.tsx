@@ -10,6 +10,7 @@ describe('EditProfilePage', () => {
   it('saves bio and returns to profile', async () => {
     loginAs()
     const { user } = renderApp('/settings/profile')
+    await screen.findByRole('main')
 
     const bio = await main().findByLabelText('Bio')
     await user.clear(bio)
@@ -17,13 +18,14 @@ describe('EditProfilePage', () => {
     await user.click(main().getByRole('button', { name: 'Save' }))
 
     expect(await main().findByText('Brand new bio')).toBeInTheDocument()
-    expect(main().getByRole('heading', { name: 'Demo User' })).toBeInTheDocument()
+    expect(main().getByRole('heading', { name: 'Demo User', level: 1 })).toBeInTheDocument()
     expect(db.me?.bio).toBe('Brand new bio')
   })
 
   it('shows remaining bio characters', async () => {
     loginAs({ ...db.users[0], email: 'demo@flock.dev', bio: '' })
     const { user } = renderApp('/settings/profile')
+    await screen.findByRole('main')
 
     await user.type(await main().findByLabelText('Bio'), 'Hello')
 
@@ -33,6 +35,7 @@ describe('EditProfilePage', () => {
   it('shows validation error from API', async () => {
     loginAs()
     const { user } = renderApp('/settings/profile')
+    await screen.findByRole('main')
 
     const bio = await main().findByLabelText('Bio')
     await user.clear(bio)
