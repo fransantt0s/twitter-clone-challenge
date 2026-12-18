@@ -16,10 +16,14 @@ import { Button } from '../../components/Button'
 import { ImageIcon } from '../../components/icons'
 import { fieldErrors } from '../../lib/errors'
 import { activeMentionQuery, insertMention } from '../../lib/mentionQuery'
+import { splitMentions } from '../../lib/mentions'
 import { TWEET_MAX_LENGTH, tweetLength } from '../../lib/tweetLength'
 import { useAuth } from '../auth/useAuth'
 import { homeFeedKey, prependToFeed, userFeedKey } from './feedCache'
 import { useMentionSuggestions } from './useMentionSuggestions'
+
+/** Keeps a trailing newline from collapsing in the highlight backdrop. */
+const ZERO_WIDTH_SPACE = String.fromCharCode(0x200b)
 
 export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const { user } = useAuth()
@@ -32,6 +36,7 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
 
   // @mention autocomplete (spec 14): caret tracking + an ARIA combobox listbox.
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const highlightRef = useRef<HTMLDivElement>(null)
   const listboxId = useId()
   const [caret, setCaret] = useState(0)
   const [pendingCaret, setPendingCaret] = useState<number | null>(null)
@@ -120,6 +125,26 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
           What's happening?
         </label>
         <div className="relative">
+          {/* Live @mention highlight: same text, same box, painted behind a transparent
+              textarea (a textarea can't colour part of its text). Decorative only. */}
+          <div
+            ref={highlightRef}
+            data-testid="composer-highlight"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words py-2 text-lg"
+          >
+            {splitMentions(text).map((segment, index) =>
+              segment.mention ? (
+                <span key={index} data-mention className="text-brand-500">
+                  {segment.text}
+                </span>
+              ) : (
+                <span key={index}>{segment.text}</span>
+              ),
+            )}
+            {/* A trailing newline collapses in layout; pad it so line counts match. */}
+            {text.endsWith('\n') && ZERO_WIDTH_SPACE}
+          </div>
           <textarea
             id={textareaId}
             ref={textareaRef}
@@ -141,7 +166,11 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
             }}
             onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
             onKeyDown={handleKeyDown}
-            className="w-full resize-none border-0 bg-transparent py-2 text-lg outline-none placeholder:text-fg-muted"
+            onScroll={(event) => {
+              if (highlightRef.current)
+                highlightRef.current.scrollTop = event.currentTarget.scrollTop
+            }}
+            className="relative w-full resize-none border-0 bg-transparent py-2 text-lg text-transparent caret-fg outline-none placeholder:text-fg-muted selection:bg-brand-500/25"
           />
           {suggestionsOpen && (
             <ul
