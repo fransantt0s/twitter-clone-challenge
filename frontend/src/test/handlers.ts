@@ -50,7 +50,7 @@ const findUser = (username: unknown): UserRecord | undefined =>
 
 const notFound = () => HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
 
-function findTweet(id: string | readonly string[] | undefined) {
+function findTweet(id: string | number | readonly string[] | undefined) {
   return db.tweets.find((tweet) => tweet.id === Number(id))
 }
 
