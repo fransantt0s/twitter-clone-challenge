@@ -214,6 +214,16 @@ export const handlers: RequestHandler[] = [
     return HttpResponse.json(cursorPage(saved, request, '/bookmarks/'))
   }),
 
+  http.get(api('/tweets/search/'), ({ request }) => {
+    const q = (new URL(request.url).searchParams.get('q') ?? '').trim().toLowerCase()
+    if (!q) return HttpResponse.json({ q: ['This field may not be blank.'] }, { status: 400 })
+    // Whole-word match, like PostgreSQL full-text search with the 'simple' config.
+    const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []
+    const terms = words(q)
+    const matches = db.tweets.filter((t) => terms.every((term) => words(t.text).includes(term)))
+    return HttpResponse.json(cursorPage(matches, request, '/tweets/search/'))
+  }),
+
   http.get(api('/timeline/'), ({ request }) =>
     HttpResponse.json(cursorPage(db.tweets, request, '/timeline/')),
   ),
