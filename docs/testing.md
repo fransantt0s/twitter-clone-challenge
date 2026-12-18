@@ -6,13 +6,13 @@ This document maps the test suite: what each layer checks, where every test live
 
 | Layer | Count | Tools | Runs against |
 |---|---|---|---|
-| Backend unit + integration | 151 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
+| Backend unit + integration | 158 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
 | Backend E2E-style auth flow | 1 test (in the 151) | DRF `APIClient(enforce_csrf_checks=True)` | Real sessions + CSRF middleware |
 | Frontend integration | 81 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
 | End-to-end | 9 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
 
 Gates:
-- Backend coverage must stay at or above **85%** (`--cov-fail-under=85` in `backend/pyproject.toml`). It's currently about 98.8%.
+- Backend coverage must stay at or above **85%** (`--cov-fail-under=85` in `backend/pyproject.toml`). It's currently about 98.7%.
 - Frontend line coverage must stay at or above **70%** (`vite.config.ts`). It's currently about 96.8%.
 - CI runs all three layers on every push (`.github/workflows/ci.yml`).
 
@@ -50,11 +50,12 @@ npx playwright test --headed                          # watch the browser
 |---|---|
 | `accounts/test_models.py` | Email lowercased on save; **case-insensitive unique** username and email (DB constraints); username rules: length, allowed characters, reserved names (`admin`, `Search`, `SETTINGS`…) |
 | `accounts/test_auth_api.py` | Register (201 + logged in, duplicate username/email in any case, weak password, reserved username, required fields); login (session cookie, case-insensitive email, **generic error** for wrong password *and* unknown email, inactive user); logout; `me` read/update (bio limit, username/email read-only); **throttling** (11th attempt → 429); every endpoint's 401 |
+| `accounts/test_services.py` | **Concurrent sign-up race**: when the DB unique constraint (not the serializer pre-check) rejects a username/email, the API returns 400 with a field error, not 500 |
 | `accounts/test_auth_flow.py` | **E2E-style flow with CSRF enforced:** csrf → register (403 without the token, 201 with it) → me → logout → me 401 → login → me |
 | `tweets/test_models.py` | DB check constraint rejects empty text; `__str__` |
 | `tweets/test_services.py` | Trimming; empty and whitespace-only rejected; exactly 280 accepted, 281 rejected; **280 emoji accepted, 281 rejected**; only the author can delete; newest-first ordering |
 | `tweets/test_tweets_api.py` | Create (201 payload shape), 400 over the limit or blank, get, 404, delete own (204), delete others' (**403**, the row survives), 401s |
-| `tweets/test_likes.py` | Like/unlike counts; **double like is idempotent**; unlike when not liked is a no-op; 404/401; `like_count` + `liked_by_me` per viewer; **one query** to serialize 10 tweets; likes cascade on tweet delete |
+| `tweets/test_likes.py` | Like/unlike counts; **double like is idempotent**; unlike when not liked is a no-op; 404/401; `like_count` + `liked_by_me` per viewer; **one query** to serialize 10 tweets; `like_count` is a subquery, so the feed query itself never groups; likes cascade on tweet delete |
 | `tweets/test_timeline.py` | Own + followed tweets only; newest first; 45 tweets → walking `next` gives every id once, in order; **cursor stable when a tweet is inserted mid-scroll**; ties on `created_at` ordered by id; unfollow removes tweets immediately; **constant query count**; engagement included; empty timeline; user tweets; 401/404 |
 | `tweets/test_mentions.py` | Mention parser: dedupe across case, order, emails ignored, `@@x` ignored, too short, punctuation, **parity with the frontend on `josé@ana`**, max 10 |
 | `social/test_models.py` | DB forbids self-follow and duplicate edges |
@@ -63,7 +64,7 @@ npx playwright test --headed                          # watch the browser
 | `social/test_search_api.py` | Matches username or display name, any case; **username-prefix matches ranked first**; excludes the searcher; `is_following`; pagination; blank or too-long query → 400; suggestions exclude me and people I follow, most-followed first, max 5 |
 | `notifications/test_services.py` | Follow/like/mention create notifications; **no duplicates** on re-follow or like → unlike → like; unfollow/unlike **retract**; no self-notifications; mentions only notify existing users; tweet delete cascades; unread count + mark all read |
 | `notifications/test_notifications_api.py` | Newest-first payload shape; unread count; mark-read; users only see their own; 401s; **`up_to_id` keeps newer notifications unread**; invalid `up_to_id` → 400; **cursor paging has no duplicates when new notifications arrive** |
-| `core/test_seed.py` | 12 users, all with tweets; follows and cross-likes; tweets spread over two weeks or more; demo login + timeline ≥ 20 + unread ≥ 3; idempotent; `--reset` recreates the data and keeps superusers |
+| `core/test_seed.py` | 12 users, all with tweets; follows and cross-likes; tweets spread over two weeks or more; demo login + timeline ≥ 20 + unread ≥ 3; idempotent; `--reset` recreates the data and keeps superusers; **a clear error (no crash, no partial data) if a seed handle is taken**; `--reset` + re-seed are atomic; notifications backdated after their events |
 | `core/test_health.py` | Health endpoint |
 
 Shared fixtures live in `backend/conftest.py`:

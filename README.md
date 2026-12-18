@@ -14,7 +14,7 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 - **Bonus, notifications:** follow, like and @mention events, with an unread badge.
 - **Bonus, Docker Compose:** the whole stack comes up with one command.
 
-**Tests:** 151 backend tests (98.8% coverage, CI fails below 85%), 81 frontend integration tests (96.8% line coverage) and 9 Playwright end-to-end tests (desktop and mobile).
+**Tests:** 158 backend tests (98.7% coverage, CI fails below 85%), 81 frontend integration tests (96.8% line coverage) and 9 Playwright end-to-end tests (desktop and mobile).
 
 ---
 
