@@ -8,7 +8,7 @@ This document maps the test suite: what each layer checks, where every test live
 |---|---|---|---|
 | Backend unit + integration | 220 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
 | Backend E2E-style auth flow | 1 test (in the 151) | DRF `APIClient(enforce_csrf_checks=True)` | Real sessions + CSRF middleware |
-| Frontend integration | 143 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
+| Frontend integration | 148 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
 | End-to-end | 17 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
 
 Gates:
@@ -102,6 +102,7 @@ Shared fixtures live in `backend/conftest.py`:
 | `test/colorTokens.test.ts` | **Guard:** scans every component and fails on hard-coded neutral colour classes (`bg-white`, `text-slate-*`, …), so dark mode can't silently regress |
 | `features/search/TweetSearch.test.tsx` | People/Tweets tabs (People by default, `aria-selected`); switching to Tweets shows only tweets containing the word; the tab opens from the URL; typing updates the results; no-results message |
 | `lib/mentionQuery.test.ts` | Detects the `@partial` before the caret (start of text, after space, punctuation or newline); ignores a bare `@`, emails, `@@`, finished handles (`@ana `), over-long handles, and text after the caret; inserting replaces the partial with `@username ` and places the caret after it |
+| `features/tweets/MentionHighlight.test.tsx` | Live highlight: only real mentions get `data-mention` (emails stay plain), the textarea value is untouched, the backdrop is `aria-hidden`, and a trailing newline stays aligned |
 | `features/tweets/MentionAutocomplete.test.tsx` | Typing `@an` opens the **Suggested users** listbox (combobox `aria-expanded`); ↓/↑/Enter picks without submitting and puts the caret after the mention; ↑ wraps to the last option (`aria-activedescendant`); click picks; Escape closes; never opens inside an email |
 | `lib/*.test.ts(x)` | Pure helpers: relative time, mention linkifier, avatar colour + initials, `uniqueBy` |
 
@@ -122,7 +123,7 @@ The test infrastructure lives in `src/test/`:
 | `bookmarks.spec.ts` | Bookmark a tweet on Home → open Bookmarks from the nav → it's listed (and survives a reload) → remove → gone |
 | `theme.spec.ts` | Dark from the menu → the real computed body background is dark → survives a reload → System goes back to light; with the **browser in dark mode**, the login page is dark from the first paint (inline script) |
 | `search.spec.ts` | Type `coffee` → Tweets tab (URL has `tab=tweets`) → every result contains the whole word; an exact-phrase URL returns the single matching seed tweet; the People tab still finds users |
-| `mention-autocomplete.spec.ts` | `@ma` → click **Marta** → `@luc` → Enter picks **Lucas** → post → both mentions render as links to `/marta` and `/lucas` |
+| `mention-autocomplete.spec.ts` | `@ma` → click **Marta** → the composer shows `@marta` in **brand blue** (computed colour) → `@luc` → Enter picks **Lucas** → post → both mentions render as links to `/marta` and `/lucas` |
 | `mobile.spec.ts` | iPhone 13 viewport: the nav is a full-width bar pinned to the bottom; Search/Notifications work; the compose button focuses the textarea; **no horizontal scroll** |
 
 `global-setup.ts` migrates the `flock_e2e` database and runs `seed --reset` before every run, so each run starts from the same data. The servers run on ports 8001/5174, so they never collide with a dev stack on 8000/5173.

@@ -16,7 +16,7 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 - **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
 - **Bonus, subida de imágenes:** adjuntá una imagen a un tweet (o publicá solo una imagen); tocándola se ve en tamaño completo.
 
-**Tests:** 220 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 143 tests de integración de frontend (97,2% de líneas) y 17 tests end-to-end con Playwright (desktop y celular).
+**Tests:** 220 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 148 tests de integración de frontend (97,2% de líneas) y 17 tests end-to-end con Playwright (desktop y celular).
 
 ---
 
@@ -258,6 +258,7 @@ El test de Playwright en tamaño celular encontró un bug real que jsdom no pod�
 - **Sugerencias:** al escribir `@algo` en el compositor se abre una lista con hasta 5 usuarios que coinciden, usando la búsqueda de usuarios existente, con los que empiezan con lo escrito primero. Espera 150 ms entre teclas y nunca muestra resultados de un término viejo.
 - **La misma regla que el backend:** el disparador usa la regla de límites del parser de menciones del backend, así `a@b.com` nunca la abre, y lo que elegís es exactamente lo que va a notificar.
 - **Accesible:** sigue el patrón **combobox** de ARIA (`aria-expanded`, `aria-activedescendant`, `role="listbox"`/`option`). ↑/↓ para moverse, Enter/Tab para elegir, Escape para cerrar; también se elige con un click.
+- **Resaltado en vivo:** las menciones se ponen **azules mientras escribís**, como en X. Un textarea no puede colorear parte de su texto, así que una capa `aria-hidden` dibuja el mismo texto detrás de un textarea transparente. Una única función `splitMentions()` maneja este resaltado y los links del tweet publicado, así lo que se ve azul es exactamente lo que termina siendo link.
 
 ### Búsqueda de tweets
 

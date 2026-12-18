@@ -16,7 +16,7 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 - **Bonus, Docker Compose:** the whole stack comes up with one command.
 - **Bonus, image uploads:** attach an image to a tweet (or post just an image); tap it to see it full size.
 
-**Tests:** 220 backend tests (98.6% coverage, CI fails below 85%), 143 frontend integration tests (97.2% line coverage) and 17 Playwright end-to-end tests (desktop and mobile).
+**Tests:** 220 backend tests (98.6% coverage, CI fails below 85%), 148 frontend integration tests (97.2% line coverage) and 17 Playwright end-to-end tests (desktop and mobile).
 
 ---
 
@@ -258,6 +258,7 @@ The phone-viewport Playwright test caught a real bug that jsdom couldn't see: th
 - **Suggestions:** typing `@partial` in the composer opens a list of up to 5 matching users, using the existing user search with username prefixes first. It's debounced (150 ms), and results for an older term never replace newer ones.
 - **Same rule as the backend:** the trigger uses the backend mention parser's boundary rule, so `a@b.com` never opens it, and what you pick is exactly what will notify.
 - **Accessible:** it follows the ARIA **combobox** pattern (`aria-expanded`, `aria-activedescendant`, `role="listbox"`/`option`). ↑/↓ move, Enter/Tab pick, Escape closes, and a click picks too.
+- **Live highlighting:** mentions turn **blue while you type**, as on X. A textarea can't colour part of its text, so an `aria-hidden` backdrop renders the same text behind a transparent textarea. One shared `splitMentions()` drives both this and the posted-tweet links, so what's blue is exactly what becomes a link.
 
 ### Tweet search
 
