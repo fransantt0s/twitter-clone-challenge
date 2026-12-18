@@ -7,4 +7,5 @@ urlpatterns = [
     path("api/auth/", include("apps.accounts.urls")),
     path("api/", include("apps.tweets.urls")),
     path("api/users/", include("apps.social.urls")),
+    path("api/notifications/", include("apps.notifications.urls")),
 ]

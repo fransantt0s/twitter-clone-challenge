@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.tweets",
     "apps.social",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
