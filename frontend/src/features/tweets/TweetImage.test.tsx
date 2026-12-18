@@ -1,8 +1,11 @@
 import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { db, loginAs, makeTweet, sampleTweetImage, seedTweets } from '../../test/fixtures'
+import { api } from '../../test/handlers'
 import { renderApp } from '../../test/render'
+import { server } from '../../test/server'
 
 const photo = () => new File(['png-bytes'], 'beach.png', { type: 'image/png' })
 
@@ -47,18 +50,27 @@ describe('attaching an image in the composer', () => {
     expect(screen.queryByRole('img', { name: 'Selected image' })).not.toBeInTheDocument()
   })
 
-  it('shows the server error for an unsupported image and keeps it attached', async () => {
+  it('only offers JPEG, PNG and WebP in the file picker', async () => {
+    await openHome()
+
+    expect(screen.getByLabelText('Add image')).toHaveAttribute(
+      'accept',
+      'image/jpeg,image/png,image/webp',
+    )
+  })
+
+  it('shows the server error for a rejected image and keeps it attached', async () => {
+    server.use(
+      http.post(api('/tweets/'), () =>
+        HttpResponse.json({ image: ['Images must be 5 MB or smaller.'] }, { status: 400 }),
+      ),
+    )
     const { user, post } = await openHome()
 
-    await user.upload(
-      screen.getByLabelText('Add image'),
-      new File(['gif'], 'anim.gif', { type: 'image/gif' }),
-    )
+    await user.upload(screen.getByLabelText('Add image'), photo())
     await user.click(post())
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Upload a valid JPEG, PNG or WebP image.',
-    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('Images must be 5 MB or smaller.')
     expect(screen.getByRole('img', { name: 'Selected image' })).toBeInTheDocument()
   })
 })
