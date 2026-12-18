@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -29,4 +30,6 @@ export const backendEnv: Record<string, string> = {
   DJANGO_ALLOWED_HOSTS: 'localhost,127.0.0.1',
   CSRF_TRUSTED_ORIGINS: `http://localhost:${E2E_FRONTEND_PORT}`,
   AUTH_THROTTLE_RATE: '1000/min',
+  // Uploaded photos from E2E runs go to a temp dir, never into the repo.
+  MEDIA_ROOT: path.join(os.tmpdir(), 'flock-e2e-media'),
 }
