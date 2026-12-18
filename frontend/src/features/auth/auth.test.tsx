@@ -90,7 +90,8 @@ describe('authentication flow', () => {
     loginAs()
     const { user } = renderApp('/')
 
-    await user.click(await screen.findByRole('button', { name: 'Log out' }))
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }))
+    await user.click(screen.getByRole('button', { name: 'Log out' }))
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
   })
