@@ -1,7 +1,6 @@
 # Original challenge brief (verbatim)
 
 Technical Challenge — Twitter Clone
-The Flock · Managed Software Teams
 
 1. Overview
 This challenge evaluates your ability to develop a complete full-stack application: a functional clone of Twitter/X. The domain is familiar to everyone, which lets you focus on technical quality and architectural decision-making without wasting time understanding the business.

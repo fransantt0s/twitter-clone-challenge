@@ -5,7 +5,7 @@ Status: Draft, pending approval
 
 ## 1. Intent
 
-Deliver The Flock's 72-hour technical challenge: a full-stack Twitter/X clone.
+Deliver a 72-hour technical challenge: a full-stack Twitter/X clone.
 The evaluators grade not only the product but the **process**: a public GitHub
 repo whose un-squashed commit history shows a logical, incremental, test-backed
 build directed with agentic coding tools.

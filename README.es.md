@@ -2,7 +2,7 @@
 
 [English](README.md) · **Español**
 
-Flock es un clon full-stack de Twitter/X construido para el challenge técnico de 72 horas de The Flock:
+Flock es un clon full-stack de Twitter/X construido para un challenge técnico de 72 horas:
 **Django + Django REST Framework + PostgreSQL** en el backend y **React + TypeScript + Vite** en el frontend.
 
 **Funcionalidades**
