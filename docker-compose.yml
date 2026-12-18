@@ -34,6 +34,7 @@ services:
       - "8000:8000"
     volumes:
       - ./backend:/app
+      - media:/app/media # uploaded profile photos survive restarts, outside the repo
     depends_on:
       db:
         condition: service_healthy
@@ -59,3 +60,4 @@ services:
 
 volumes:
   pgdata:
+  media:
