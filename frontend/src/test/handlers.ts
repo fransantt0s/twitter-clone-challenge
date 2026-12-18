@@ -92,6 +92,17 @@ export const handlers: RequestHandler[] = [
     return HttpResponse.json(db.me)
   }),
 
+  http.get(api('/users/'), ({ request }) => {
+    const q = (new URL(request.url).searchParams.get('q') ?? '').trim().toLowerCase()
+    if (!q) return HttpResponse.json({ q: ['This field may not be blank.'] }, { status: 400 })
+    const me = db.me?.username ?? ''
+    const matches = db.users.filter(
+      (u) =>
+        u.username !== me &&
+        (u.username.toLowerCase().includes(q) || u.display_name.toLowerCase().includes(q)),
+    )
+    return HttpResponse.json(numberPage(matches.map(toListItem), request, '/users/'))
+  }),
   http.get(api('/users/suggestions/'), () => {
     const me = db.me?.username ?? ''
     const candidates = db.users.filter((u) => u.username !== me && !isFollowing(me, u.username))
