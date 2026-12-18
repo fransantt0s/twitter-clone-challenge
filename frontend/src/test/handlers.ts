@@ -177,16 +177,22 @@ export const handlers: RequestHandler[] = [
     )
   }),
 
-  http.get(api('/notifications/'), ({ request }) =>
-    HttpResponse.json(cursorPage(db.notifications, request, '/notifications/')),
-  ),
+  http.get(api('/notifications/'), ({ request }) => {
+    // Like the real API: newest first by created_at (ids needn't follow time).
+    const sorted = [...db.notifications].sort(
+      (a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id,
+    )
+    return HttpResponse.json(cursorPage(sorted, request, '/notifications/'))
+  }),
   http.get(api('/notifications/unread-count/'), () =>
     HttpResponse.json({ count: db.notifications.filter((n) => !n.read).length }),
   ),
   http.post(api('/notifications/mark-read/'), async ({ request }) => {
-    const body = ((await request.json().catch(() => ({}))) ?? {}) as { up_to_id?: number }
-    const upTo = body.up_to_id ?? Infinity
-    db.notifications = db.notifications.map((n) => (n.id <= upTo ? { ...n, read: true } : n))
+    const body = ((await request.json().catch(() => ({}))) ?? {}) as { up_to?: string }
+    const isSeen = (createdAt: string) => !body.up_to || createdAt <= body.up_to
+    db.notifications = db.notifications.map((n) =>
+      isSeen(n.created_at) ? { ...n, read: true } : n,
+    )
     return new HttpResponse(null, { status: 204 })
   }),
 

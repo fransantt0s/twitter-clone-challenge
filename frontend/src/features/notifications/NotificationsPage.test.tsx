@@ -60,14 +60,15 @@ describe('NotificationsPage', () => {
   })
 
   it('only marks what was shown: a notification arriving meanwhile stays unread', async () => {
-    addNotification()
-    let sentUpTo: number | undefined
+    const shown = addNotification({ created_at: '2026-12-18T10:00:00.000000Z' })
+    let sentUpTo: string | undefined
     server.use(
       http.post(api('/notifications/mark-read/'), async ({ request }) => {
-        sentUpTo = ((await request.json()) as { up_to_id: number }).up_to_id
-        addNotification({ actor: juan }) // arrives between list load and mark-read
+        sentUpTo = ((await request.json()) as { up_to: string }).up_to
+        // arrives between loading the list and marking it read
+        addNotification({ actor: juan, created_at: '2026-12-18T10:05:00.000000Z' })
         db.notifications = db.notifications.map((n) =>
-          n.id <= sentUpTo! ? { ...n, read: true } : n,
+          n.created_at <= sentUpTo! ? { ...n, read: true } : n,
         )
         return new HttpResponse(null, { status: 204 })
       }),
@@ -76,7 +77,21 @@ describe('NotificationsPage', () => {
     const nav = within(screen.getByRole('navigation', { name: 'Primary' }))
 
     expect(await nav.findByRole('link', { name: 'Notifications (1 unread)' })).toBeInTheDocument()
-    expect(sentUpTo).toBe(db.notifications[1].id)
+    expect(sentUpTo).toBe(shown.created_at)
+  })
+
+  it('clears the badge even when an older notification has a higher id', async () => {
+    // Regression: the badge stayed at 1 because mark-read was bounded by id, not time.
+    addNotification({ created_at: '2026-12-17T20:00:00.000000Z' }) // newest, lower id
+    addNotification({ actor: juan, created_at: '2026-12-13T10:00:00.000000Z' }) // older, higher id
+    loginAs()
+    const { user } = renderApp('/')
+    const nav = within(await screen.findByRole('navigation', { name: 'Primary' }))
+
+    await user.click(await nav.findByRole('link', { name: 'Notifications (2 unread)' }))
+
+    expect(await nav.findByRole('link', { name: 'Notifications' })).toBeInTheDocument()
+    expect(db.notifications.every((n) => n.read)).toBe(true)
   })
 
   it('shows empty state', async () => {
