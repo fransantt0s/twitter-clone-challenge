@@ -1,3 +1,4 @@
+from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import UploadedFile
 from django.db import IntegrityError, transaction
@@ -143,3 +144,15 @@ def bookmarked_tweets(user: User) -> QuerySet[Tweet]:
     saved_at = Bookmark.objects.filter(user=user, tweet=OuterRef("pk")).values("created_at")[:1]
     tweets = Tweet.objects.filter(bookmarks__user=user).annotate(bookmarked_at=Subquery(saved_at))
     return with_engagement(tweets, viewer=user)
+
+
+def search_tweets(*, viewer: User, query: str) -> QuerySet[Tweet]:
+    """Full-text search over every tweet (whole words, web-search syntax), newest first.
+
+    'simple' config: no English stemming, so Spanish and English behave the same. The
+    SearchVector expression matches the GIN index `tweet_text_search_idx`.
+    """
+    tweets = Tweet.objects.annotate(search=SearchVector("text", config="simple")).filter(
+        search=SearchQuery(query, config="simple", search_type="websearch")
+    )
+    return with_engagement(tweets, viewer=viewer)

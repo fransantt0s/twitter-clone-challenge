@@ -11,7 +11,11 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.core.pagination import BookmarksCursorPagination, TimelineCursorPagination
 from apps.tweets.models import Tweet
-from apps.tweets.serializers import TweetCreateSerializer, TweetSerializer
+from apps.tweets.serializers import (
+    TweetCreateSerializer,
+    TweetSearchQuerySerializer,
+    TweetSerializer,
+)
 from apps.tweets.services import (
     bookmark_tweet,
     bookmarked_tweets,
@@ -20,6 +24,7 @@ from apps.tweets.services import (
     home_timeline,
     like_summary,
     like_tweet,
+    search_tweets,
     unbookmark_tweet,
     unlike_tweet,
     user_tweets,
@@ -104,3 +109,13 @@ class BookmarksView(ListAPIView):
 
     def get_queryset(self):
         return bookmarked_tweets(self.request.user)
+
+
+class TweetSearchView(ListAPIView):
+    serializer_class = TweetSerializer
+    pagination_class = TimelineCursorPagination
+
+    def get_queryset(self):
+        params = TweetSearchQuerySerializer(data=self.request.query_params)
+        params.is_valid(raise_exception=True)
+        return search_tweets(viewer=self.request.user, query=params.validated_data["q"])

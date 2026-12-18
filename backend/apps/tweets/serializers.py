@@ -53,3 +53,7 @@ class TweetCreateSerializer(serializers.Serializer):
         allow_blank=True, trim_whitespace=False, required=False, default=""
     )
     image = serializers.FileField(required=False, allow_empty_file=False)
+
+
+class TweetSearchQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(max_length=100, trim_whitespace=True)

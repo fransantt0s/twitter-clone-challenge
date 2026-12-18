@@ -109,9 +109,7 @@ def test_requires_auth(api_client):
 
 def test_text_search_gin_index_exists():
     with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT indexdef FROM pg_indexes WHERE indexname = 'tweet_text_search_idx'"
-        )
+        cursor.execute("SELECT indexdef FROM pg_indexes WHERE indexname = 'tweet_text_search_idx'")
         row = cursor.fetchone()
 
     assert row is not None

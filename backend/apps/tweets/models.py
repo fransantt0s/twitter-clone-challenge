@@ -1,4 +1,6 @@
 from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVector
 from django.db import models
 from django.db.models.functions import Length
 from django.db.models.lookups import GreaterThan
@@ -24,6 +26,8 @@ class Tweet(models.Model):
         indexes = [
             models.Index(fields=["author", "-created_at", "-id"], name="tweet_author_recent_idx"),
             models.Index(fields=["-created_at", "-id"], name="tweet_recent_idx"),
+            # Full-text search (spec 13). Must match the expression used in search_tweets.
+            GinIndex(SearchVector("text", config="simple"), name="tweet_text_search_idx"),
         ]
         constraints = [
             # A tweet needs text, an image, or both.
