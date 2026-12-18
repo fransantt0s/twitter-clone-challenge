@@ -412,3 +412,10 @@ Sections 1–16 are kept as approved, as the record of what was decided up front
 | Image uploads were a non-goal (§2) | **One image per tweet**, scaled to ≤ 1600 px on the longest side (no crop), with width/height returned. Text becomes optional when an image is attached; a DB constraint requires text or an image | Author's request. One image keeps the scope testable, and the model can grow to several later | backend `580c60d`, frontend `2b2f6d9` |
 | Avatar-specific processing | A **shared image pipeline** (`apps/core/images.py`) used by avatars and tweet images | One place to validate, orient, flatten and encode uploads | `aec7543` |
 | — | The frontend async-query timeout raised to 3 s | Tests that pass alone timed out under the parallel full-suite load | `df3a478` |
+
+### Added after delivery: bookmarks ([spec 11](../../specs/11-bookmarks.md))
+| Approved | As built | Why | Commits |
+|---|---|---|---|
+| Not in scope | **Private bookmarks**: a `Bookmark(user, tweet)` table, idempotent toggles, `bookmarked_by_me` via `EXISTS`, and `/bookmarks` ordered and cursor-paginated by **save time** | Author's request, modelled on X: no counter, no notification | backend `e8f90ef`, frontend `1a8d363` |
+| Reserved usernames (§6) | `bookmarks` added | The page lives at `/bookmarks`, next to `/:username` | `e8f90ef` |
+| 4 primary nav items (spec 00) | A 5th "Bookmarks" item on tablet/desktop only; on phones it's in the account menu | Keeps the phone tab bar at 4 icons, as on X | `1a8d363` |

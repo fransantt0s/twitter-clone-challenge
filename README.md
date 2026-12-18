@@ -8,14 +8,14 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 **Features**
 - **Accounts:** register, log in and log out with a custom session-cookie auth; profile with a unique username, bio, and a **profile photo** you can upload (initials placeholder until you do). Tap a profile photo to see it full size.
 - **Tweets:** post (280 characters, emoji-aware), delete your own, and a home timeline of people you follow with infinite scroll.
-- **Social:** follow/unfollow, like/unlike with live counters, followers and following lists.
+- **Social:** follow/unfollow, like/unlike with live counters, followers and following lists, and private **bookmarks** (save tweets for later).
 - **Search:** find users by name or username, plus "Who to follow" suggestions.
 - **Responsive:** mobile-first layout (bottom tab bar on phones → icon rail on tablets → full sidebar on desktop).
 - **Bonus, notifications:** follow, like and @mention events, with an unread badge.
 - **Bonus, Docker Compose:** the whole stack comes up with one command.
 - **Bonus, image uploads:** attach an image to a tweet (or post just an image); tap it to see it full size.
 
-**Tests:** 190 backend tests (98.9% coverage, CI fails below 85%), 98 frontend integration tests (97.1% line coverage) and 11 Playwright end-to-end tests (desktop and mobile).
+**Tests:** 204 backend tests (98.6% coverage, CI fails below 85%), 105 frontend integration tests (97.2% line coverage) and 12 Playwright end-to-end tests (desktop and mobile).
 
 ---
 
@@ -251,6 +251,13 @@ The brief calls this "intentionally ambiguous". What we decided, and why (full r
 | End-to-end | Playwright (real Django + Vite + PostgreSQL) | Register → logout → login; post; follow from search → tweets on home; like; notifications badge; **phone viewport** navigation |
 
 The phone-viewport Playwright test caught a real bug that jsdom couldn't see: the bottom navigation was hidden on phones. It was fixed in its own commit.
+
+### Bookmarks
+
+- **Private, like on X:** there's no public counter and no notification. `bookmarked_by_me` is an `EXISTS` annotation in the same query as the rest of the tweet, so it only ever reflects the viewer.
+- **Saved order:** `GET /api/bookmarks/` lists tweets by **when you saved them**, not when they were posted. The cursor pagination runs on the bookmark's timestamp, so saving more tweets while scrolling never repeats rows.
+- **Idempotent** toggles (`POST`/`DELETE /api/tweets/{id}/bookmark/`). Deleting a tweet removes it from every bookmark list.
+- **Where to find it:** a left-nav item on tablet and desktop, and the account menu on phones, so the bottom tab bar keeps 4 icons.
 
 ### Profile photos and tweet images
 

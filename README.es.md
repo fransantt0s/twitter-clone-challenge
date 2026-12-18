@@ -8,14 +8,14 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 **Funcionalidades**
 - **Cuentas:** registro, login y logout con autenticación propia por cookie de sesión; perfil con username único, bio y una **foto de perfil** que podés subir (hasta entonces se muestran las iniciales). Tocando una foto de perfil se ve en tamaño completo.
 - **Tweets:** publicar (280 caracteres, contando bien los emoji), borrar los propios y un timeline de la gente que seguís con scroll infinito.
-- **Social:** seguir/dejar de seguir, like/unlike con contador en vivo, listas de seguidores y seguidos.
+- **Social:** seguir/dejar de seguir, like/unlike con contador en vivo, listas de seguidores y seguidos, y **guardados** privados (bookmarks, para leer después).
 - **Búsqueda:** usuarios por nombre o username, más sugerencias de "a quién seguir".
 - **Responsive:** mobile-first (barra inferior en celular → barra de íconos en tablet → barra lateral completa en desktop).
 - **Bonus, notificaciones:** eventos de follow, like y @mención, con contador de no leídas.
 - **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
 - **Bonus, subida de imágenes:** adjuntá una imagen a un tweet (o publicá solo una imagen); tocándola se ve en tamaño completo.
 
-**Tests:** 190 tests de backend (98,9% de cobertura; el CI falla por debajo de 85%), 98 tests de integración de frontend (97,1% de líneas) y 11 tests end-to-end con Playwright (desktop y celular).
+**Tests:** 204 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 105 tests de integración de frontend (97,2% de líneas) y 12 tests end-to-end con Playwright (desktop y celular).
 
 ---
 
@@ -251,6 +251,13 @@ El enunciado lo deja "intencionalmente ambiguo". Qué decidimos y por qué (el d
 | End-to-end | Playwright (Django + Vite + PostgreSQL reales) | Registro → logout → login; publicar; seguir desde la búsqueda → tweets en el home; like; contador de notificaciones; navegación en **tamaño celular** |
 
 El test de Playwright en tamaño celular encontró un bug real que jsdom no podía ver: la navegación inferior estaba oculta en celulares. Se arregló en su propio commit.
+
+### Guardados (bookmarks)
+
+- **Privados, como en X:** no hay contador público ni notificación. `bookmarked_by_me` es una anotación `EXISTS` en la misma consulta que el resto del tweet, así que solo refleja lo que guardó quien está mirando.
+- **Orden de guardado:** `GET /api/bookmarks/` lista los tweets por **cuándo los guardaste**, no por cuándo se publicaron. La paginación por cursor va sobre la fecha del guardado, así que guardar más tweets mientras scrolleás nunca repite filas.
+- **Idempotentes:** los toggles (`POST`/`DELETE /api/tweets/{id}/bookmark/`) se pueden repetir sin efecto. Borrar un tweet lo saca de todas las listas de guardados.
+- **Dónde se encuentra:** un ítem en la barra lateral en tablet y desktop, y en el menú de cuenta en celular, para que la barra inferior siga con 4 íconos.
 
 ### Fotos de perfil e imágenes en tweets
 
