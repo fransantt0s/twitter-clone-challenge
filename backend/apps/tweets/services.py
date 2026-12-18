@@ -1,6 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Exists, OuterRef, QuerySet
+from django.db.models import Count, Exists, OuterRef, Q, QuerySet
 from rest_framework.exceptions import PermissionDenied
 
 from apps.accounts.models import User
@@ -58,3 +58,16 @@ def like_summary(*, user: User, tweet: Tweet) -> dict[str, int | bool]:
         "like_count": tweet.likes.count(),
         "liked_by_me": tweet.likes.filter(user=user).exists(),
     }
+
+
+def home_timeline(user: User) -> QuerySet[Tweet]:
+    """Fan-out on read: the user's own tweets plus those of everyone they follow."""
+    from apps.social.models import Follow
+
+    followed = Follow.objects.filter(follower=user).values("following")
+    tweets = Tweet.objects.filter(Q(author=user) | Q(author__in=followed))
+    return with_engagement(tweets, viewer=user)
+
+
+def user_tweets(author: User, viewer: User) -> QuerySet[Tweet]:
+    return with_engagement(Tweet.objects.filter(author=author), viewer=viewer)

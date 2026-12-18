@@ -51,16 +51,16 @@ def test_timeline_newest_first(auth_client, user, followed):
 
 def test_timeline_paginates_20_per_page_without_gaps_or_duplicates(auth_client, user, followed):
     now = timezone.now()
-    for minutes in range(45):
-        TweetFactory(author=followed, created_at=now - timedelta(minutes=minutes))
+    newest_first = [
+        TweetFactory(author=followed, created_at=now - timedelta(minutes=minutes)).id
+        for minutes in range(45)
+    ]
 
     first_page = auth_client.get(TIMELINE_URL).json()
     collected = walk(auth_client, TIMELINE_URL)
 
     assert len(first_page["results"]) == 20
-    assert len(collected) == 45
-    assert len(set(collected)) == 45
-    assert collected == sorted(collected, reverse=True)
+    assert collected == newest_first
 
 
 def test_timeline_cursor_stable_when_new_tweet_inserted(auth_client, user, followed):

@@ -1,17 +1,22 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.generics import ListAPIView
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import User
+from apps.core.pagination import TimelineCursorPagination
 from apps.tweets.models import Tweet
 from apps.tweets.serializers import TweetCreateSerializer, TweetSerializer
 from apps.tweets.services import (
     create_tweet,
     delete_tweet,
+    home_timeline,
     like_summary,
     like_tweet,
     unlike_tweet,
+    user_tweets,
     with_engagement,
 )
 
@@ -48,3 +53,20 @@ class TweetLikeView(APIView):
         tweet = get_object_or_404(Tweet, pk=pk)
         unlike_tweet(user=request.user, tweet=tweet)
         return Response(like_summary(user=request.user, tweet=tweet))
+
+
+class TimelineView(ListAPIView):
+    serializer_class = TweetSerializer
+    pagination_class = TimelineCursorPagination
+
+    def get_queryset(self):
+        return home_timeline(self.request.user)
+
+
+class UserTweetsView(ListAPIView):
+    serializer_class = TweetSerializer
+    pagination_class = TimelineCursorPagination
+
+    def get_queryset(self):
+        author = get_object_or_404(User, username__iexact=self.kwargs["username"])
+        return user_tweets(author, viewer=self.request.user)
