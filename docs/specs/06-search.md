@@ -31,3 +31,8 @@
 - [ ] With `q=an`, `ana` (prefix match) comes before `juan`.
 - [ ] Blank `q` returns 400.
 - [ ] Suggestions never include me or people I already follow.
+
+## UI
+- `/search?q=`: a search input labelled "Search users", kept in sync with the `q` URL param (debounced 300 ms, so the URL is shareable and Back works).
+- States: a prompt ("Search people by name or @username") while empty; a spinner while loading; "No users found for “q”" when there are no results; result rows (avatar, names, bio, follow toggle); "Load more" for the next page.
+- On desktop, the right-sidebar search box submits to this page.
