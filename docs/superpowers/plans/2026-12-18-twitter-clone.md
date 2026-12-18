@@ -537,3 +537,11 @@ Extract `apps/core/images.py`: `load_image(upload, *, max_bytes, max_label) -> P
 
 ### Task 29: Frontend + E2E + docs
 `Tweet.image` type; `createTweet(text, image?)` (FormData when image); ComposeBox add/preview/remove image; TweetCard image + lightbox (`PhotoPreview` gains `shape: 'circle' | 'rect'`). MSW handler accepts multipart. E2E posts a real PNG and opens it. README/testing/design updated.
+
+## Addendum (post-delivery): bookmarks — spec `docs/specs/11-bookmarks.md`
+
+### Task 30: Backend bookmarks
+`Bookmark(user, tweet, created_at)`, unique `(user, tweet)`, index `(user, -created_at, -id)`. `bookmark_tweet` / `unbookmark_tweet -> bool` (idempotent, IntegrityError-safe). `with_engagement` adds `bookmarked_by_me` (`Exists`). `POST|DELETE /api/tweets/<pk>/bookmark/`. `GET /api/bookmarks/`: tweets bookmarked by the viewer, annotated `bookmarked_at`, cursor pagination ordered `(-bookmarked_at, -id)`. `bookmarks` added to `RESERVED_USERNAMES`.
+
+### Task 31: Frontend + E2E + docs
+`Tweet.bookmarked_by_me`; `bookmarkTweet` / `unbookmarkTweet` / `fetchBookmarks`; `bookmarksFeedKey = ['feed','bookmarks']`; TweetCard toggle (optimistic, rollback; removing on the Bookmarks page drops the row); `BookmarksPage`; nav item (`hidden sm:flex`) + account-menu link (`sm:hidden`). E2E: bookmark from Home → listed → remove → gone. README/testing/design updated.
