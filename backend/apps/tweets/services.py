@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Exists, OuterRef, Q, QuerySet
+from django.db.models import Count, Exists, IntegerField, OuterRef, Q, QuerySet, Subquery
+from django.db.models.functions import Coalesce
 from rest_framework.exceptions import PermissionDenied
 
 from apps.accounts.models import User
@@ -48,8 +49,17 @@ def delete_tweet(*, user: User, tweet: Tweet) -> None:
 
 def with_engagement(queryset: QuerySet[Tweet], viewer: User) -> QuerySet[Tweet]:
     """Annotate like_count / liked_by_me and join the author, all in one query."""
+    # Correlated COUNT subquery rather than JOIN + GROUP BY: Postgres can apply the page
+    # LIMIT first and count likes only for the 20 tweets actually returned.
+    like_counts = (
+        Like.objects.filter(tweet=OuterRef("pk"))
+        .order_by()
+        .values("tweet")
+        .annotate(total=Count("*"))
+        .values("total")
+    )
     return queryset.select_related("author").annotate(
-        like_count=Count("likes", distinct=True),
+        like_count=Coalesce(Subquery(like_counts, output_field=IntegerField()), 0),
         liked_by_me=Exists(Like.objects.filter(tweet=OuterRef("pk"), user=viewer)),
     )
 
