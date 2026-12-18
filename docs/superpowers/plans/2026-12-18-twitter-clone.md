@@ -550,3 +550,11 @@ Extract `apps/core/images.py`: `load_image(upload, *, max_bytes, max_label) -> P
 
 ### Task 32: Theme logic + tokens + toggle
 `src/lib/theme.ts`: `type ThemePreference = 'system' | 'light' | 'dark'`, `THEME_STORAGE_KEY = 'flock-theme'`, `readThemePreference()`, `storeThemePreference(p)`, `resolveTheme(p, prefersDark: boolean) -> 'light' | 'dark'`, `applyTheme(t)`. `ThemeProvider` + `useTheme()` (`{preference, resolvedTheme, setPreference}`, live `matchMedia` listener). Inline no-flash script in `index.html`. Tailwind `darkMode: 'class'` with token colours over CSS vars; every component migrated to the tokens. Account menu radio group "Theme". Tests: theme unit tests, toggle integration test, a source-scan test forbidding hard-coded neutral colour classes. E2E: switch to dark, check the computed background, reload, and `colorScheme: 'dark'` emulation with System. Docs updated.
+
+## Addendum (post-delivery): tweet search — spec `docs/specs/13-tweet-search.md`
+
+### Task 33: Backend full-text tweet search
+GIN functional index `tweet_text_search_idx` on `to_tsvector('simple', text)` (`GinIndex(SearchVector("text", config="simple"))`). `services.search_tweets(*, viewer, query) -> QuerySet[Tweet]` filtering on `SearchVector("text", config="simple")` against `SearchQuery(q, config="simple", search_type="websearch")`, plus `with_engagement`. `GET /api/tweets/search/?q=` (route before `tweets/<int:pk>/`), `TimelineCursorPagination`, `q` 1–100. `django.contrib.postgres` added to `INSTALLED_APPS`. Tests per acceptance criteria.
+
+### Task 34: Frontend tabs + E2E + docs
+`searchTweets(q, cursor)`; SearchPage tabs (`tab` URL param, `people` default) with the Tweets tab reusing `useTweetFeed` + `TweetList`. E2E: search for a word from a seed tweet. README/testing/design updated.
