@@ -92,7 +92,8 @@ def test_with_engagement_query_count(user, rf, django_assert_max_num_queries):
 
     with django_assert_max_num_queries(1):
         data = TweetSerializer(
-            with_engagement(Tweet.objects.all(), viewer=user), many=True,
+            with_engagement(Tweet.objects.all(), viewer=user),
+            many=True,
             context={"request": request},
         ).data
 

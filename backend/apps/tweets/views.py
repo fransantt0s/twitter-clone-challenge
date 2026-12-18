@@ -6,7 +6,14 @@ from rest_framework.views import APIView
 
 from apps.tweets.models import Tweet
 from apps.tweets.serializers import TweetCreateSerializer, TweetSerializer
-from apps.tweets.services import create_tweet, delete_tweet
+from apps.tweets.services import (
+    create_tweet,
+    delete_tweet,
+    like_summary,
+    like_tweet,
+    unlike_tweet,
+    with_engagement,
+)
 
 
 class TweetCreateView(APIView):
@@ -22,10 +29,22 @@ class TweetCreateView(APIView):
 
 class TweetDetailView(APIView):
     def get(self, request: Request, pk: int) -> Response:
-        tweet = get_object_or_404(Tweet.objects.select_related("author"), pk=pk)
+        tweet = get_object_or_404(with_engagement(Tweet.objects.all(), request.user), pk=pk)
         return Response(TweetSerializer(tweet, context={"request": request}).data)
 
     def delete(self, request: Request, pk: int) -> Response:
         tweet = get_object_or_404(Tweet, pk=pk)
         delete_tweet(user=request.user, tweet=tweet)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class TweetLikeView(APIView):
+    def post(self, request: Request, pk: int) -> Response:
+        tweet = get_object_or_404(Tweet, pk=pk)
+        like_tweet(user=request.user, tweet=tweet)
+        return Response(like_summary(user=request.user, tweet=tweet))
+
+    def delete(self, request: Request, pk: int) -> Response:
+        tweet = get_object_or_404(Tweet, pk=pk)
+        unlike_tweet(user=request.user, tweet=tweet)
+        return Response(like_summary(user=request.user, tweet=tweet))

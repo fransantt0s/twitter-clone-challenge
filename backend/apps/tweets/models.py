@@ -30,3 +30,19 @@ class Tweet(models.Model):
     def __str__(self) -> str:
         excerpt = self.text if len(self.text) <= 40 else f"{self.text[:40]}…"
         return f"@{self.author.username}: {excerpt}"
+
+
+class Like(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="likes"
+    )
+    tweet = models.ForeignKey(Tweet, on_delete=models.CASCADE, related_name="likes")
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "tweet"], name="tweets_like_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} likes tweet {self.tweet_id}"

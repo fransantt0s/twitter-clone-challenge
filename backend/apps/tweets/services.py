@@ -1,8 +1,10 @@
 from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Exists, OuterRef, QuerySet
 from rest_framework.exceptions import PermissionDenied
 
 from apps.accounts.models import User
-from apps.tweets.models import TWEET_MAX_LENGTH, Tweet
+from apps.tweets.models import TWEET_MAX_LENGTH, Like, Tweet
 
 
 def clean_tweet_text(text: str) -> str:
@@ -25,3 +27,34 @@ def delete_tweet(*, user: User, tweet: Tweet) -> None:
     if tweet.author_id != user.id:
         raise PermissionDenied("You can only delete your own tweets.")
     tweet.delete()
+
+
+def with_engagement(queryset: QuerySet[Tweet], viewer: User) -> QuerySet[Tweet]:
+    """Annotate like_count / liked_by_me and join the author, all in one query."""
+    return queryset.select_related("author").annotate(
+        like_count=Count("likes", distinct=True),
+        liked_by_me=Exists(Like.objects.filter(tweet=OuterRef("pk"), user=viewer)),
+    )
+
+
+def like_tweet(*, user: User, tweet: Tweet) -> bool:
+    """Like a tweet. Returns True only if a new like was created (idempotent)."""
+    try:
+        with transaction.atomic():
+            _, created = Like.objects.get_or_create(user=user, tweet=tweet)
+    except IntegrityError:  # a concurrent request created it first
+        return False
+    return created
+
+
+def unlike_tweet(*, user: User, tweet: Tweet) -> bool:
+    """Remove a like. Returns True only if a like existed (idempotent)."""
+    deleted, _ = Like.objects.filter(user=user, tweet=tweet).delete()
+    return deleted > 0
+
+
+def like_summary(*, user: User, tweet: Tweet) -> dict[str, int | bool]:
+    return {
+        "like_count": tweet.likes.count(),
+        "liked_by_me": tweet.likes.filter(user=user).exists(),
+    }
