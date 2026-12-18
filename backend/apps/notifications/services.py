@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -28,9 +30,14 @@ def unread_count(user: User) -> int:
     return Notification.objects.filter(recipient=user, read_at__isnull=True).count()
 
 
-def mark_all_read(user: User, up_to_id: int | None = None) -> int:
-    """Mark unread notifications as read; with `up_to_id`, only those the client has seen."""
+def mark_all_read(user: User, up_to: datetime | None = None) -> int:
+    """Mark unread notifications as read; with `up_to`, only those the client has seen.
+
+    `up_to` is the created_at of the newest notification the client displayed. The bound is
+    on time, not id: ids don't have to follow created_at (backdated or imported rows), and
+    the list the client saw is ordered by created_at.
+    """
     unread = Notification.objects.filter(recipient=user, read_at__isnull=True)
-    if up_to_id is not None:
-        unread = unread.filter(id__lte=up_to_id)
+    if up_to is not None:
+        unread = unread.filter(created_at__lte=up_to)
     return unread.update(read_at=timezone.now())

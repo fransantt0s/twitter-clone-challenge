@@ -12,7 +12,8 @@ class NotificationTweetSerializer(serializers.ModelSerializer):
 
 
 class MarkReadSerializer(serializers.Serializer):
-    up_to_id = serializers.IntegerField(required=False, min_value=1)
+    # created_at of the newest notification the client displayed (see services.mark_all_read).
+    up_to = serializers.DateTimeField(required=False)
 
 
 class NotificationSerializer(serializers.ModelSerializer):

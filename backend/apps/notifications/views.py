@@ -30,5 +30,5 @@ class MarkReadView(APIView):
     def post(self, request: Request) -> Response:
         params = MarkReadSerializer(data=request.data)
         params.is_valid(raise_exception=True)
-        mark_all_read(request.user, up_to_id=params.validated_data.get("up_to_id"))
+        mark_all_read(request.user, up_to=params.validated_data.get("up_to"))
         return Response(status=status.HTTP_204_NO_CONTENT)
