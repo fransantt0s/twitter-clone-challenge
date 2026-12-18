@@ -558,3 +558,8 @@ GIN functional index `tweet_text_search_idx` on `to_tsvector('simple', text)` (`
 
 ### Task 34: Frontend tabs + E2E + docs
 `searchTweets(q, cursor)`; SearchPage tabs (`tab` URL param, `people` default) with the Tweets tab reusing `useTweetFeed` + `TweetList`. E2E: search for a word from a seed tweet. README/testing/design updated.
+
+## Addendum (post-delivery): mention autocomplete — spec `docs/specs/14-mention-autocomplete.md`
+
+### Task 35: Composer mention autocomplete (frontend only)
+`src/lib/mentionQuery.ts`: `activeMentionQuery(text, caret) -> {query, start} | null` and `insertMention(text, start, caret, username) -> {text, caret}`. `useMentionSuggestions(query)` (debounced 150 ms, `searchUsers`, first 5). `ComposeBox` wires the ARIA combobox and the keyboard handling. Tests: unit (trigger rules, insertion) + integration (listbox, keyboard, click, Escape, email) + E2E (pick Marta → linked mention). Docs updated.
