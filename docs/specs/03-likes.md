@@ -22,3 +22,7 @@
 - [ ] Unliking a tweet I never liked returns 200 with an unchanged count.
 - [ ] `GET /api/tweets/{id}/` reports the right `like_count` and `liked_by_me` for the viewer.
 - [ ] Serializing 10 tweets with likes takes a constant number of queries.
+
+## UI
+- The like button is a toggle (`aria-pressed`), labelled "Like" or "Unlike", with the count next to it. The heart is filled when liked.
+- **Optimistic:** the count and state change immediately in every feed that shows the tweet; the server response then sets the real values; on error the change rolls back.

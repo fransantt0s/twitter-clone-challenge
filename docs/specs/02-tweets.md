@@ -33,3 +33,9 @@ Tweet = {
 - [ ] 281 characters are rejected; 280 emoji are accepted.
 - [ ] Deleting someone else's tweet returns 403 and the tweet still exists.
 - [ ] Unauthenticated create/get/delete return 401.
+
+## UI
+- **Compose box** at the top of Home: a textarea labelled "What's happening?" and a counter showing the **remaining** characters (`280 - [...text].length`, so emoji count as one). The counter turns red below 0.
+- The "Post" button is disabled while the text is blank, over the limit, or the request is in flight. On success the box clears and the new tweet appears **at the top of the timeline** without a refetch. Server errors show in an alert.
+- On mobile, the floating compose button links to `/?compose=1`, which focuses the textarea.
+- **Tweet card:** avatar, display name and `@username` (both link to the profile), relative time in a `<time dateTime>` (`now`, `5m`, `3h`, `2d`, then `Dec 3`), text with `@mentions` rendered as profile links, like button with count, and a delete button **only on your own tweets** (asks for confirmation; the tweet disappears from every feed on success).

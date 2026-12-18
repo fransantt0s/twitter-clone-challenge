@@ -36,3 +36,7 @@ LIMIT 21;           -- cursor page
 - [ ] Creating a tweet between page 1 and page 2 doesn't produce duplicates.
 - [ ] Unfollowing removes that user's tweets immediately.
 - [ ] Constant number of queries regardless of page content.
+
+## UI
+- Home lists the timeline 20 tweets at a time. An `IntersectionObserver` sentinel at the bottom loads the next page automatically, and a visible "Load more" button does the same (useful for keyboards, and as a fallback).
+- States: a spinner while loading the first page; an error message with a "Retry" button; an empty state ("Your timeline is empty") with a link to search for people to follow.
