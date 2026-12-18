@@ -108,3 +108,12 @@ def test_deleting_tweet_removes_likes(user):
     tweet.delete()
 
     assert not Like.objects.exists()
+
+
+def test_with_engagement_counts_likes_without_grouping_the_feed(user):
+    """like_count is a correlated subquery, so Postgres doesn't GROUP BY every candidate
+    tweet before applying the page LIMIT."""
+    query = with_engagement(Tweet.objects.all(), viewer=user).query
+
+    # The outer (feed) query must not aggregate; the count lives in a subquery.
+    assert not query.group_by
