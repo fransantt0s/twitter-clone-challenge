@@ -11,11 +11,12 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 - **Social:** seguir/dejar de seguir, like/unlike con contador en vivo, listas de seguidores y seguidos, y **guardados** privados (bookmarks, para leer después).
 - **Búsqueda:** usuarios por nombre o username, más sugerencias de "a quién seguir".
 - **Responsive:** mobile-first (barra inferior en celular → barra de íconos en tablet → barra lateral completa en desktop).
+- **Modo oscuro:** sigue al sistema operativo por defecto, o elegís Claro/Oscuro desde el menú de cuenta; sin destello blanco al cargar.
 - **Bonus, notificaciones:** eventos de follow, like y @mención, con contador de no leídas.
 - **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
 - **Bonus, subida de imágenes:** adjuntá una imagen a un tweet (o publicá solo una imagen); tocándola se ve en tamaño completo.
 
-**Tests:** 204 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 105 tests de integración de frontend (97,2% de líneas) y 12 tests end-to-end con Playwright (desktop y celular).
+**Tests:** 204 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 117 tests de integración de frontend (97,0% de líneas) y 14 tests end-to-end con Playwright (desktop y celular).
 
 ---
 
@@ -251,6 +252,12 @@ El enunciado lo deja "intencionalmente ambiguo". Qué decidimos y por qué (el d
 | End-to-end | Playwright (Django + Vite + PostgreSQL reales) | Registro → logout → login; publicar; seguir desde la búsqueda → tweets en el home; like; contador de notificaciones; navegación en **tamaño celular** |
 
 El test de Playwright en tamaño celular encontró un bug real que jsdom no podía ver: la navegación inferior estaba oculta en celulares. Se arregló en su propio commit.
+
+### Modo oscuro
+
+- **Sistema / Claro / Oscuro** en el menú de cuenta. *Sistema* (el default) sigue `prefers-color-scheme` en vivo. La elección se guarda en `localStorage`.
+- **Tokens de color semánticos:** los componentes nunca usan colores neutros fijos. Usan tokens (`surface`, `muted`, `line`, `fg`, `fg-muted`, …) definidos como variables CSS, con un valor claro y otro oscuro (`src/index.css`), y expuestos a Tailwind con soporte de opacidad. Un test unitario escanea el código y falla ante cualquier `bg-white` o `text-slate-*` fijo, así un componente nuevo no puede romper el modo oscuro.
+- **Sin destello:** un script inline en `index.html` aplica el tema antes del primer pintado. Un test de Playwright verifica el color de fondo real con el navegador en modo oscuro.
 
 ### Guardados (bookmarks)
 

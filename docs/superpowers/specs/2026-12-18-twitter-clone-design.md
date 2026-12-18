@@ -419,3 +419,8 @@ Sections 1–16 are kept as approved, as the record of what was decided up front
 | Not in scope | **Private bookmarks**: a `Bookmark(user, tweet)` table, idempotent toggles, `bookmarked_by_me` via `EXISTS`, and `/bookmarks` ordered and cursor-paginated by **save time** | Author's request, modelled on X: no counter, no notification | backend `e8f90ef`, frontend `1a8d363` |
 | Reserved usernames (§6) | `bookmarks` added | The page lives at `/bookmarks`, next to `/:username` | `e8f90ef` |
 | 4 primary nav items (spec 00) | A 5th "Bookmarks" item on tablet/desktop only; on phones it's in the account menu | Keeps the phone tab bar at 4 icons, as on X | `1a8d363` |
+
+### Added after delivery: dark mode ([spec 12](../../specs/12-dark-mode.md))
+| Approved | As built | Why | Commits |
+|---|---|---|---|
+| Light theme only; Tailwind neutrals used directly | **System / Light / Dark** themes on **semantic colour tokens** (CSS variables), with every component migrated and a source-scan test forbidding hard-coded neutrals; an inline no-flash script | Author's request. Tokens make dark mode complete by construction instead of a sprinkle of `dark:` classes | `4e33463`, tests `4899b0f`, E2E `1373989` |

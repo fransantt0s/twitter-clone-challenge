@@ -11,11 +11,12 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 - **Social:** follow/unfollow, like/unlike with live counters, followers and following lists, and private **bookmarks** (save tweets for later).
 - **Search:** find users by name or username, plus "Who to follow" suggestions.
 - **Responsive:** mobile-first layout (bottom tab bar on phones → icon rail on tablets → full sidebar on desktop).
+- **Dark mode:** follows your OS by default, or pick Light/Dark from the account menu; no white flash on load.
 - **Bonus, notifications:** follow, like and @mention events, with an unread badge.
 - **Bonus, Docker Compose:** the whole stack comes up with one command.
 - **Bonus, image uploads:** attach an image to a tweet (or post just an image); tap it to see it full size.
 
-**Tests:** 204 backend tests (98.6% coverage, CI fails below 85%), 105 frontend integration tests (97.2% line coverage) and 12 Playwright end-to-end tests (desktop and mobile).
+**Tests:** 204 backend tests (98.6% coverage, CI fails below 85%), 117 frontend integration tests (97.0% line coverage) and 14 Playwright end-to-end tests (desktop and mobile).
 
 ---
 
@@ -251,6 +252,12 @@ The brief calls this "intentionally ambiguous". What we decided, and why (full r
 | End-to-end | Playwright (real Django + Vite + PostgreSQL) | Register → logout → login; post; follow from search → tweets on home; like; notifications badge; **phone viewport** navigation |
 
 The phone-viewport Playwright test caught a real bug that jsdom couldn't see: the bottom navigation was hidden on phones. It was fixed in its own commit.
+
+### Dark mode
+
+- **System / Light / Dark** in the account menu. *System* (the default) follows `prefers-color-scheme` live. The choice is stored in `localStorage`.
+- **Semantic colour tokens:** components never hard-code neutral colours. They use tokens (`surface`, `muted`, `line`, `fg`, `fg-muted`, …) defined as CSS variables with a light and a dark value (`src/index.css`) and exposed to Tailwind with opacity support. A unit test scans the source and fails on any hard-coded `bg-white` or `text-slate-*`, so new components can't break dark mode.
+- **No flash:** an inline script in `index.html` applies the theme before the first paint. A Playwright test checks the real computed background with the browser in dark mode.
 
 ### Bookmarks
 

@@ -8,8 +8,8 @@ This document maps the test suite: what each layer checks, where every test live
 |---|---|---|---|
 | Backend unit + integration | 204 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
 | Backend E2E-style auth flow | 1 test (in the 151) | DRF `APIClient(enforce_csrf_checks=True)` | Real sessions + CSRF middleware |
-| Frontend integration | 105 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
-| End-to-end | 12 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
+| Frontend integration | 117 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
+| End-to-end | 14 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
 
 Gates:
 - Backend coverage must stay at or above **85%** (`--cov-fail-under=85` in `backend/pyproject.toml`). It's currently about 98.7%.
@@ -96,6 +96,9 @@ Shared fixtures live in `backend/conftest.py`:
 | `features/profile/ProfilePhoto.test.tsx` | **Upload → photo in the account menu**; API error shown; remove → initials; **preview dialog** opens with the large photo, focus on Close, closes with Escape (focus returns), the Close button and the backdrop; no preview without a photo |
 | `features/tweets/TweetImage.test.tsx` | Composer: pick → **local preview** → remove; an image alone enables Post; posting an image-only tweet → it appears at the top with its image; the picker only offers JPEG/PNG/WebP; a server rejection is shown and the image stays attached. Card: `width`/`height` attributes reserve space; **View image** opens the lightbox, Escape closes it; text-only tweets have no image area |
 | `features/bookmarks/Bookmarks.test.tsx` | Optimistic toggle + undo; **rollback on error**; the page lists saved tweets in saved order; a bookmark made on Home shows on the Bookmarks page; un-saving there drops the row → empty state; reachable from the account menu (phones) |
+| `components/layout/ThemeToggle.test.tsx` | Theme radio group: **System is the default and follows the OS live**; choosing Dark applies it and persists; an explicit Light ignores a dark OS; the stored preference is restored on load |
+| `lib/theme.test.ts` | Preference read/store (an invalid value → `system`), `resolveTheme` truth table, `applyTheme` toggles `dark` + `color-scheme` |
+| `test/colorTokens.test.ts` | **Guard:** scans every component and fails on hard-coded neutral colour classes (`bg-white`, `text-slate-*`, …), so dark mode can't silently regress |
 | `lib/*.test.ts(x)` | Pure helpers: relative time, mention linkifier, avatar colour + initials, `uniqueBy` |
 
 The test infrastructure lives in `src/test/`:
@@ -113,6 +116,7 @@ The test infrastructure lives in `src/test/`:
 | `profile-photo.spec.ts` | Uploads a **real PNG** → processed by Pillow → the menu shows it, served through the Vite `/media` proxy (natural size checked) → preview opens and closes with Escape → photo removed again |
 | `tweet-image.spec.ts` | Posts text + a **real 2000×1000 PNG** → served as **1600×800** (attributes and natural size checked) → lightbox opens and closes → deleting the tweet removes it |
 | `bookmarks.spec.ts` | Bookmark a tweet on Home → open Bookmarks from the nav → it's listed (and survives a reload) → remove → gone |
+| `theme.spec.ts` | Dark from the menu → the real computed body background is dark → survives a reload → System goes back to light; with the **browser in dark mode**, the login page is dark from the first paint (inline script) |
 | `mobile.spec.ts` | iPhone 13 viewport: the nav is a full-width bar pinned to the bottom; Search/Notifications work; the compose button focuses the textarea; **no horizontal scroll** |
 
 `global-setup.ts` migrates the `flock_e2e` database and runs `seed --reset` before every run, so each run starts from the same data. The servers run on ports 8001/5174, so they never collide with a dev stack on 8000/5173.
