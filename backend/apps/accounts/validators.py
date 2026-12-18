@@ -16,6 +16,7 @@ RESERVED_USERNAMES: frozenset[str] = frozenset(
         "notifications",
         "settings",
         "api",
+        "bookmarks",
         "admin",
         "home",
         "explore",

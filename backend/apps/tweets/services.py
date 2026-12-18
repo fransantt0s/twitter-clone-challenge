@@ -11,7 +11,7 @@ from apps.notifications.models import Verb
 from apps.notifications.services import notify, retract
 from apps.tweets.images import render_tweet_image
 from apps.tweets.mentions import extract_mentions
-from apps.tweets.models import TWEET_MAX_LENGTH, Like, Tweet
+from apps.tweets.models import TWEET_MAX_LENGTH, Bookmark, Like, Tweet
 
 
 def clean_tweet_text(text: str, *, allow_empty: bool = False) -> str:
@@ -79,6 +79,7 @@ def with_engagement(queryset: QuerySet[Tweet], viewer: User) -> QuerySet[Tweet]:
     return queryset.select_related("author").annotate(
         like_count=Coalesce(Subquery(like_counts, output_field=IntegerField()), 0),
         liked_by_me=Exists(Like.objects.filter(tweet=OuterRef("pk"), user=viewer)),
+        bookmarked_by_me=Exists(Bookmark.objects.filter(tweet=OuterRef("pk"), user=viewer)),
     )
 
 
@@ -120,3 +121,25 @@ def home_timeline(user: User) -> QuerySet[Tweet]:
 
 def user_tweets(author: User, viewer: User) -> QuerySet[Tweet]:
     return with_engagement(Tweet.objects.filter(author=author), viewer=viewer)
+
+
+def bookmark_tweet(*, user: User, tweet: Tweet) -> bool:
+    """Save a tweet for later. Returns True only if newly saved (idempotent, private)."""
+    try:
+        with transaction.atomic():
+            _, created = Bookmark.objects.get_or_create(user=user, tweet=tweet)
+    except IntegrityError:  # a concurrent request created it first
+        return False
+    return created
+
+
+def unbookmark_tweet(*, user: User, tweet: Tweet) -> bool:
+    deleted, _ = Bookmark.objects.filter(user=user, tweet=tweet).delete()
+    return deleted > 0
+
+
+def bookmarked_tweets(user: User) -> QuerySet[Tweet]:
+    """The user's saved tweets, annotated with when they were saved (for ordering/paging)."""
+    saved_at = Bookmark.objects.filter(user=user, tweet=OuterRef("pk")).values("created_at")[:1]
+    tweets = Tweet.objects.filter(bookmarks__user=user).annotate(bookmarked_at=Subquery(saved_at))
+    return with_engagement(tweets, viewer=user)

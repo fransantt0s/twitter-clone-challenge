@@ -8,6 +8,7 @@ class TweetSerializer(serializers.ModelSerializer):
     author = UserSummarySerializer(read_only=True)
     like_count = serializers.SerializerMethodField()
     liked_by_me = serializers.SerializerMethodField()
+    bookmarked_by_me = serializers.SerializerMethodField()
     is_own = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
 
@@ -21,6 +22,7 @@ class TweetSerializer(serializers.ModelSerializer):
             "image",
             "like_count",
             "liked_by_me",
+            "bookmarked_by_me",
             "is_own",
         )
         read_only_fields = ("id", "created_at")
@@ -30,6 +32,9 @@ class TweetSerializer(serializers.ModelSerializer):
 
     def get_liked_by_me(self, obj: Tweet) -> bool:
         return bool(getattr(obj, "liked_by_me", False))
+
+    def get_bookmarked_by_me(self, obj: Tweet) -> bool:
+        return bool(getattr(obj, "bookmarked_by_me", False))
 
     def get_image(self, obj: Tweet) -> dict | None:
         if not obj.image:

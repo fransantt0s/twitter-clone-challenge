@@ -8,4 +8,6 @@ urlpatterns = [
     path("tweets/", views.TweetCreateView.as_view(), name="tweet-create"),
     path("tweets/<int:pk>/", views.TweetDetailView.as_view(), name="tweet-detail"),
     path("tweets/<int:pk>/like/", views.TweetLikeView.as_view(), name="tweet-like"),
+    path("tweets/<int:pk>/bookmark/", views.TweetBookmarkView.as_view(), name="tweet-bookmark"),
+    path("bookmarks/", views.BookmarksView.as_view(), name="bookmarks"),
 ]

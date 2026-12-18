@@ -52,3 +52,24 @@ class Like(models.Model):
 
     def __str__(self) -> str:
         return f"{self.user} likes tweet {self.tweet_id}"
+
+
+class Bookmark(models.Model):
+    """A private "save for later": no counter, no notification."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bookmarks"
+    )
+    tweet = models.ForeignKey(Tweet, on_delete=models.CASCADE, related_name="bookmarks")
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "tweet"], name="tweets_bookmark_unique"),
+        ]
+        indexes = [
+            models.Index(fields=["user", "-created_at", "-id"], name="bookmark_user_recent_idx"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} saved tweet {self.tweet_id}"

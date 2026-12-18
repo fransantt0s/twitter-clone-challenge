@@ -18,3 +18,10 @@ class TimelineCursorPagination(CursorPagination):
 
     page_size = 20
     ordering = ("-created_at", "-id")
+
+
+class BookmarksCursorPagination(CursorPagination):
+    """Bookmarks are listed by when they were saved, not when the tweet was posted."""
+
+    page_size = 20
+    ordering = ("-bookmarked_at", "-id")
