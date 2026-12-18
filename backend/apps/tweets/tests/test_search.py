@@ -123,7 +123,11 @@ def test_search_query_plan_uses_the_gin_index(user):
     sql, params = search_tweets(viewer=user, query="coffee").query.sql_with_params()
 
     with connection.cursor() as cursor:
+        # With seq scans and plain index scans off, a text filter can only be served by a
+        # bitmap scan on the GIN index, if (and only if) the expressions match. Without
+        # this, the planner may pick a btree scan + filter on tiny test tables.
         cursor.execute("SET LOCAL enable_seqscan = off")
+        cursor.execute("SET LOCAL enable_indexscan = off")
         cursor.execute("EXPLAIN " + sql, params)
         plan = "\n".join(row[0] for row in cursor.fetchall())
 
