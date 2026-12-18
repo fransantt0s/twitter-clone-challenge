@@ -60,16 +60,17 @@ export function NotificationsPage() {
     staleTime: 0,
   })
 
-  // Visiting the page reads what it shows: mark up to the newest id we received (anything
-  // newer arrived after loading and stays unread), then refresh the badge from the server.
-  const newestId = list.data?.pages[0]?.results[0]?.id
+  // Visiting the page reads what it shows: mark everything up to the newest notification we
+  // received (by time, not id; anything newer arrived after loading and stays unread), then
+  // refresh the badge from the server.
+  const newestShownAt = list.data?.pages[0]?.results[0]?.created_at
   useEffect(() => {
-    if (newestId === undefined || marked.current) return
+    if (newestShownAt === undefined || marked.current) return
     marked.current = true
-    void markAllRead(newestId).then(() =>
+    void markAllRead(newestShownAt).then(() =>
       queryClient.invalidateQueries({ queryKey: unreadCountKey }),
     )
-  }, [newestId, queryClient])
+  }, [newestShownAt, queryClient])
 
   const notifications = uniqueBy(
     list.data?.pages.flatMap((page) => page.results) ?? [],
