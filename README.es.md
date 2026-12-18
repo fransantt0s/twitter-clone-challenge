@@ -9,14 +9,14 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 - **Cuentas:** registro, login y logout con autenticación propia por cookie de sesión; perfil con username único, bio y una **foto de perfil** que podés subir (hasta entonces se muestran las iniciales). Tocando una foto de perfil se ve en tamaño completo.
 - **Tweets:** publicar (280 caracteres, contando bien los emoji), borrar los propios y un timeline de la gente que seguís con scroll infinito.
 - **Social:** seguir/dejar de seguir, like/unlike con contador en vivo, listas de seguidores y seguidos, y **guardados** privados (bookmarks, para leer después).
-- **Búsqueda:** usuarios por nombre o username, más sugerencias de "a quién seguir".
+- **Búsqueda:** **personas** por nombre o username, y **tweets** por sus palabras (búsqueda de texto completo de PostgreSQL: frases, `OR`, `-excluir`), más sugerencias de "a quién seguir".
 - **Responsive:** mobile-first (barra inferior en celular → barra de íconos en tablet → barra lateral completa en desktop).
 - **Modo oscuro:** sigue al sistema operativo por defecto, o elegís Claro/Oscuro desde el menú de cuenta; sin destello blanco al cargar.
 - **Bonus, notificaciones:** eventos de follow, like y @mención, con contador de no leídas.
 - **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
 - **Bonus, subida de imágenes:** adjuntá una imagen a un tweet (o publicá solo una imagen); tocándola se ve en tamaño completo.
 
-**Tests:** 204 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 117 tests de integración de frontend (97,0% de líneas) y 14 tests end-to-end con Playwright (desktop y celular).
+**Tests:** 220 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 123 tests de integración de frontend (97,1% de líneas) y 16 tests end-to-end con Playwright (desktop y celular).
 
 ---
 
@@ -253,6 +253,14 @@ El enunciado lo deja "intencionalmente ambiguo". Qué decidimos y por qué (el d
 
 El test de Playwright en tamaño celular encontró un bug real que jsdom no podía ver: la navegación inferior estaba oculta en celulares. Se arregló en su propio commit.
 
+### Búsqueda de tweets
+
+- **Pestañas Personas / Tweets** en la pantalla de búsqueda, con la pestaña guardada en la URL.
+- **Búsqueda de texto completo:** los tweets se buscan con la búsqueda de texto completo de PostgreSQL (`websearch_to_tsquery`) y la configuración **`simple`**, que no depende del idioma. Encuentra palabras enteras sin importar mayúsculas, y acepta `"frases exactas"`, `OR` y `-excluir`. Español e inglés se comportan igual.
+- **Indexada:** un **índice GIN** sobre `to_tsvector('simple', text)`. Un test corre `EXPLAIN` y verifica que el plan lo usa, así la consulta y el índice no pueden desincronizarse.
+- **Resultados:** tweets de todos los usuarios, del más nuevo al más viejo, con paginación por cursor, con likes, guardados e imágenes y sin consultas extra.
+- **Trade-off:** no encuentra pedazos de palabras ni errores de tipeo. A escala agregaríamos índices de trigramas o un motor de búsqueda.
+
 ### Modo oscuro
 
 - **Sistema / Claro / Oscuro** en el menú de cuenta. *Sistema* (el default) sigue `prefers-color-scheme` en vivo. La elección se guarda en `localStorage`.
@@ -285,7 +293,7 @@ El test de Playwright en tamaño celular encontró un bug real que jsdom no pod�
 
 - No hay respuestas, retweets, citas, hashtags, mensajes directos, verificación de email, recuperación de contraseña ni cambio de username (fuera de alcance). Los tweets llevan como máximo una imagen, y todavía no se puede cargar texto alternativo.
 - Las notificaciones se consultan por polling, no se empujan.
-- La búsqueda usa `ILIKE '%q%'`, que no puede usar un índice B-tree. A escala agregaríamos un índice GIN con `pg_trgm` o un motor de búsqueda.
+- La búsqueda de **personas** usa `ILIKE '%q%'`, que no puede usar un índice B-tree. A escala agregaríamos un índice GIN con `pg_trgm`. La de **tweets** es de texto completo e indexada, pero solo encuentra palabras enteras.
 - Elegimos fan-out on read por consistencia y simplicidad (arriba está cómo escalaría).
 - El setup de Docker es un stack de **desarrollo** (`runserver` de Django y el servidor de desarrollo de Vite). En producción usaríamos gunicorn detrás de un reverse proxy, un build estático del frontend, `DEBUG=False` y secretos reales.
 - El contador de likes se calcula con `COUNT` en cada lectura. Con mucho tráfico, el siguiente paso sería un contador desnormalizado.

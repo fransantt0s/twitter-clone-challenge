@@ -9,14 +9,14 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 - **Accounts:** register, log in and log out with a custom session-cookie auth; profile with a unique username, bio, and a **profile photo** you can upload (initials placeholder until you do). Tap a profile photo to see it full size.
 - **Tweets:** post (280 characters, emoji-aware), delete your own, and a home timeline of people you follow with infinite scroll.
 - **Social:** follow/unfollow, like/unlike with live counters, followers and following lists, and private **bookmarks** (save tweets for later).
-- **Search:** find users by name or username, plus "Who to follow" suggestions.
+- **Search:** find **people** by name or username, and **tweets** by their words (PostgreSQL full-text search: phrases, `OR`, `-exclude`), plus "Who to follow" suggestions.
 - **Responsive:** mobile-first layout (bottom tab bar on phones → icon rail on tablets → full sidebar on desktop).
 - **Dark mode:** follows your OS by default, or pick Light/Dark from the account menu; no white flash on load.
 - **Bonus, notifications:** follow, like and @mention events, with an unread badge.
 - **Bonus, Docker Compose:** the whole stack comes up with one command.
 - **Bonus, image uploads:** attach an image to a tweet (or post just an image); tap it to see it full size.
 
-**Tests:** 204 backend tests (98.6% coverage, CI fails below 85%), 117 frontend integration tests (97.0% line coverage) and 14 Playwright end-to-end tests (desktop and mobile).
+**Tests:** 220 backend tests (98.6% coverage, CI fails below 85%), 123 frontend integration tests (97.1% line coverage) and 16 Playwright end-to-end tests (desktop and mobile).
 
 ---
 
@@ -253,6 +253,14 @@ The brief calls this "intentionally ambiguous". What we decided, and why (full r
 
 The phone-viewport Playwright test caught a real bug that jsdom couldn't see: the bottom navigation was hidden on phones. It was fixed in its own commit.
 
+### Tweet search
+
+- **People / Tweets tabs** on the Search page, with the tab kept in the URL.
+- **Full-text search:** tweets are matched with PostgreSQL full-text search (`websearch_to_tsquery`) using the language-agnostic **`simple`** configuration. It matches whole words in any case, and supports `"exact phrases"`, `OR` and `-exclude`. Spanish and English behave the same.
+- **Indexed:** a **GIN index** on `to_tsvector('simple', text)`. A test runs `EXPLAIN` and asserts the plan uses it, so the query and the index can't drift apart.
+- **Results** come from everyone, newest first, cursor-paginated, with likes, bookmarks and images and no extra queries.
+- **Trade-off:** no partial-word or typo matching. At scale we'd add trigram indexes or a search engine.
+
 ### Dark mode
 
 - **System / Light / Dark** in the account menu. *System* (the default) follows `prefers-color-scheme` live. The choice is stored in `localStorage`.
@@ -285,7 +293,7 @@ The phone-viewport Playwright test caught a real bug that jsdom couldn't see: th
 
 - No replies, retweets, quotes, hashtags, DMs, email verification, password reset or username changes (out of scope). Tweets carry at most one image, and there's no alt-text input yet.
 - Notifications are polled, not pushed.
-- Search uses `ILIKE '%q%'`, which can't use a B-tree index. At scale we'd add a `pg_trgm` GIN index or a search engine.
+- **People** search uses `ILIKE '%q%'`, which can't use a B-tree index. At scale we'd add a `pg_trgm` GIN index. **Tweet** search is full-text and indexed, but matches whole words only.
 - Fan-out on read is chosen for consistency and simplicity (see above for how it would scale).
 - The Docker setup is a **development** stack (Django `runserver` and the Vite dev server). A production deployment would use gunicorn behind a reverse proxy, a static frontend build, `DEBUG=False` and real secrets.
 - The like counter is computed with `COUNT` on every read. A denormalized counter would be the next step at high traffic.

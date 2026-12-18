@@ -429,3 +429,8 @@ Sections 1–16 are kept as approved, as the record of what was decided up front
 | Before | After | Why | Commits |
 |---|---|---|---|
 | `mark-read` bounded by `up_to_id` (`id <= newest shown id`) | Bounded by **`up_to` = the `created_at` of the newest notification shown** (`created_at <= up_to`) | Ids don't have to follow `created_at`: the seed backdates notifications, so an older notification with a higher id was never marked read and the badge stuck at 1. The list is ordered by time, so "seen" must be bounded by time too | tests `test(notifications): reproduce badge stuck…`, fixes `fix(notifications): bound mark-read by created_at…`, `fix(frontend): mark notifications read up to the newest one shown, by time` |
+
+### Added after delivery: tweet search ([spec 13](../../specs/13-tweet-search.md))
+| Approved | As built | Why | Commits |
+|---|---|---|---|
+| Search = users only (§7, spec 06) | Search page with **People / Tweets** tabs; tweets matched by **PostgreSQL full-text search** (`simple` config, web-search syntax) over a **GIN index**, with a query-plan test | Author's request. Full text instead of `ILIKE` gives whole-word matching, phrases and exclusion, and is indexable | `feat(tweets): add full-text tweet search…`, `feat(frontend): search tweets from a Tweets tab…` |

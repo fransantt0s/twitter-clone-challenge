@@ -6,10 +6,10 @@ This document maps the test suite: what each layer checks, where every test live
 
 | Layer | Count | Tools | Runs against |
 |---|---|---|---|
-| Backend unit + integration | 204 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
+| Backend unit + integration | 220 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
 | Backend E2E-style auth flow | 1 test (in the 151) | DRF `APIClient(enforce_csrf_checks=True)` | Real sessions + CSRF middleware |
-| Frontend integration | 117 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
-| End-to-end | 14 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
+| Frontend integration | 123 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
+| End-to-end | 16 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
 
 Gates:
 - Backend coverage must stay at or above **85%** (`--cov-fail-under=85` in `backend/pyproject.toml`). It's currently about 98.7%.
@@ -60,6 +60,7 @@ npx playwright test --headed                          # watch the browser
 | `tweets/test_timeline.py` | Own + followed tweets only; newest first; 45 tweets → walking `next` gives every id once, in order; **cursor stable when a tweet is inserted mid-scroll**; ties on `created_at` ordered by id; unfollow removes tweets immediately; **constant query count**; engagement included; empty timeline; user tweets; 401/404 |
 | `tweets/test_images.py` | Tweet images: longest side scaled to **1600 px keeping the aspect ratio** (landscape and portrait), no upscaling; GIF / non-image / > 5 MB rejected; DB requires text **or** an image; image-only tweet accepted, empty rejected (`"Add some text or an image."`); deleting the tweet deletes the file (after commit); multipart API returns `{url, width, height}`; JSON posts still work; timeline with images keeps a constant query count |
 | `tweets/test_bookmarks.py` | Bookmark/unbookmark, **double save is idempotent**, services report changes, 404/401; **privacy** (another user's bookmark never shows; no counter; no notification); list shows **only mine, most recently saved first** (an old tweet saved today comes first); **cursor stable when saving mid-scroll**; deleted tweet disappears; constant query count; `bookmarks` is a reserved username |
+| `tweets/test_search.py` | Full-text tweet search: **whole words, any case** (`café` ≠ `Cafeteria`), tweets from everyone, `"exact phrase"`, `OR`, `-exclude`, `@mentions`; newest first and paginated without duplicates; engagement fields with a constant query count; queries with no searchable terms return nothing; 400 for blank or too-long `q`; 401; **the GIN index exists and the query plan uses it** |
 | `tweets/test_mentions.py` | Mention parser: dedupe across case, order, emails ignored, `@@x` ignored, too short, punctuation, **parity with the frontend on `josé@ana`**, max 10 |
 | `social/test_models.py` | DB forbids self-follow and duplicate edges |
 | `social/test_follows_api.py` | Follow/unfollow; **double follow is idempotent**; services report changes; self-follow → 400; 404/401; followers paginated (25 → 20 + next) and newest first; `is_following` from the viewer's point of view |
@@ -99,6 +100,7 @@ Shared fixtures live in `backend/conftest.py`:
 | `components/layout/ThemeToggle.test.tsx` | Theme radio group: **System is the default and follows the OS live**; choosing Dark applies it and persists; an explicit Light ignores a dark OS; the stored preference is restored on load |
 | `lib/theme.test.ts` | Preference read/store (an invalid value → `system`), `resolveTheme` truth table, `applyTheme` toggles `dark` + `color-scheme` |
 | `test/colorTokens.test.ts` | **Guard:** scans every component and fails on hard-coded neutral colour classes (`bg-white`, `text-slate-*`, …), so dark mode can't silently regress |
+| `features/search/TweetSearch.test.tsx` | People/Tweets tabs (People by default, `aria-selected`); switching to Tweets shows only tweets containing the word; the tab opens from the URL; typing updates the results; no-results message |
 | `lib/*.test.ts(x)` | Pure helpers: relative time, mention linkifier, avatar colour + initials, `uniqueBy` |
 
 The test infrastructure lives in `src/test/`:
@@ -117,6 +119,7 @@ The test infrastructure lives in `src/test/`:
 | `tweet-image.spec.ts` | Posts text + a **real 2000×1000 PNG** → served as **1600×800** (attributes and natural size checked) → lightbox opens and closes → deleting the tweet removes it |
 | `bookmarks.spec.ts` | Bookmark a tweet on Home → open Bookmarks from the nav → it's listed (and survives a reload) → remove → gone |
 | `theme.spec.ts` | Dark from the menu → the real computed body background is dark → survives a reload → System goes back to light; with the **browser in dark mode**, the login page is dark from the first paint (inline script) |
+| `search.spec.ts` | Type `coffee` → Tweets tab (URL has `tab=tweets`) → every result contains the whole word; an exact-phrase URL returns the single matching seed tweet; the People tab still finds users |
 | `mobile.spec.ts` | iPhone 13 viewport: the nav is a full-width bar pinned to the bottom; Search/Notifications work; the compose button focuses the textarea; **no horizontal scroll** |
 
 `global-setup.ts` migrates the `flock_e2e` database and runs `seed --reset` before every run, so each run starts from the same data. The servers run on ports 8001/5174, so they never collide with a dev stack on 8000/5173.
