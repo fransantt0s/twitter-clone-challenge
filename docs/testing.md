@@ -6,10 +6,10 @@ This document maps the test suite: what each layer checks, where every test live
 
 | Layer | Count | Tools | Runs against |
 |---|---|---|---|
-| Backend unit + integration | 174 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
+| Backend unit + integration | 190 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
 | Backend E2E-style auth flow | 1 test (in the 151) | DRF `APIClient(enforce_csrf_checks=True)` | Real sessions + CSRF middleware |
-| Frontend integration | 92 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
-| End-to-end | 10 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
+| Frontend integration | 98 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
+| End-to-end | 11 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
 
 Gates:
 - Backend coverage must stay at or above **85%** (`--cov-fail-under=85` in `backend/pyproject.toml`). It's currently about 98.7%.
@@ -58,6 +58,7 @@ npx playwright test --headed                          # watch the browser
 | `tweets/test_tweets_api.py` | Create (201 payload shape), 400 over the limit or blank, get, 404, delete own (204), delete others' (**403**, the row survives), 401s |
 | `tweets/test_likes.py` | Like/unlike counts; **double like is idempotent**; unlike when not liked is a no-op; 404/401; `like_count` + `liked_by_me` per viewer; **one query** to serialize 10 tweets; `like_count` is a subquery, so the feed query itself never groups; likes cascade on tweet delete |
 | `tweets/test_timeline.py` | Own + followed tweets only; newest first; 45 tweets → walking `next` gives every id once, in order; **cursor stable when a tweet is inserted mid-scroll**; ties on `created_at` ordered by id; unfollow removes tweets immediately; **constant query count**; engagement included; empty timeline; user tweets; 401/404 |
+| `tweets/test_images.py` | Tweet images: longest side scaled to **1600 px keeping the aspect ratio** (landscape and portrait), no upscaling; GIF / non-image / > 5 MB rejected; DB requires text **or** an image; image-only tweet accepted, empty rejected (`"Add some text or an image."`); deleting the tweet deletes the file (after commit); multipart API returns `{url, width, height}`; JSON posts still work; timeline with images keeps a constant query count |
 | `tweets/test_mentions.py` | Mention parser: dedupe across case, order, emails ignored, `@@x` ignored, too short, punctuation, **parity with the frontend on `josé@ana`**, max 10 |
 | `social/test_models.py` | DB forbids self-follow and duplicate edges |
 | `social/test_follows_api.py` | Follow/unfollow; **double follow is idempotent**; services report changes; self-follow → 400; 404/401; followers paginated (25 → 20 + next) and newest first; `is_following` from the viewer's point of view |
@@ -92,6 +93,7 @@ Shared fixtures live in `backend/conftest.py`:
 | `features/notifications/useUnreadCount.test.tsx` | **Polls every 30 s** (fake timers); no requests while logged out |
 | `components/Avatar.test.tsx` | Initials without a photo; 96 px photo, 800 px for large sizes; broken image falls back to initials |
 | `features/profile/ProfilePhoto.test.tsx` | **Upload → photo in the account menu**; API error shown; remove → initials; **preview dialog** opens with the large photo, focus on Close, closes with Escape (focus returns), the Close button and the backdrop; no preview without a photo |
+| `features/tweets/TweetImage.test.tsx` | Composer: pick → **local preview** → remove; an image alone enables Post; posting an image-only tweet → it appears at the top with its image; the picker only offers JPEG/PNG/WebP; a server rejection is shown and the image stays attached. Card: `width`/`height` attributes reserve space; **View image** opens the lightbox, Escape closes it; text-only tweets have no image area |
 | `lib/*.test.ts(x)` | Pure helpers: relative time, mention linkifier, avatar colour + initials, `uniqueBy` |
 
 The test infrastructure lives in `src/test/`:
@@ -107,6 +109,7 @@ The test infrastructure lives in `src/test/`:
 | `auth.spec.ts` | **Register → logout → log back in**; wrong password shows the error; a protected route redirects to login and back; the session survives a reload |
 | `core.spec.ts` | Post a tweet → top of the timeline (and after a reload); **follow `marta` from search → her tweets on Home**; like → counter +1 (persists after a reload); a mention from another user (arranged through the API) → badge → visiting notifications clears it |
 | `profile-photo.spec.ts` | Uploads a **real PNG** → processed by Pillow → the menu shows it, served through the Vite `/media` proxy (natural size checked) → preview opens and closes with Escape → photo removed again |
+| `tweet-image.spec.ts` | Posts text + a **real 2000×1000 PNG** → served as **1600×800** (attributes and natural size checked) → lightbox opens and closes → deleting the tweet removes it |
 | `mobile.spec.ts` | iPhone 13 viewport: the nav is a full-width bar pinned to the bottom; Search/Notifications work; the compose button focuses the textarea; **no horizontal scroll** |
 
 `global-setup.ts` migrates the `flock_e2e` database and runs `seed --reset` before every run, so each run starts from the same data. The servers run on ports 8001/5174, so they never collide with a dev stack on 8000/5173.

@@ -13,8 +13,9 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 - **Responsive:** mobile-first layout (bottom tab bar on phones → icon rail on tablets → full sidebar on desktop).
 - **Bonus, notifications:** follow, like and @mention events, with an unread badge.
 - **Bonus, Docker Compose:** the whole stack comes up with one command.
+- **Bonus, image uploads:** attach an image to a tweet (or post just an image); tap it to see it full size.
 
-**Tests:** 174 backend tests (98.8% coverage, CI fails below 85%), 92 frontend integration tests (96.9% line coverage) and 10 Playwright end-to-end tests (desktop and mobile).
+**Tests:** 190 backend tests (98.9% coverage, CI fails below 85%), 98 frontend integration tests (97.1% line coverage) and 11 Playwright end-to-end tests (desktop and mobile).
 
 ---
 
@@ -145,7 +146,7 @@ All variables are listed in [`.env.example`](.env.example). Docker Compose sets 
 | `DATABASE_URL` | PostgreSQL URL for the app database. | `postgres://flock:flock@localhost:5432/flock` |
 | `CSRF_TRUSTED_ORIGINS` | Origins allowed to make CSRF-protected requests (the frontend). | `http://localhost:5173` |
 | `AUTH_THROTTLE_RATE` | Max login/register attempts per client (DRF rate syntax). | `10/min` |
-| `MEDIA_ROOT` | *(optional)* Directory for uploaded profile photos. Defaults to `backend/media/` (in Docker, a named volume). | `/var/flock/media` |
+| `MEDIA_ROOT` | *(optional)* Directory for uploaded profile photos and tweet images. Defaults to `backend/media/` (in Docker, a named volume). | `/var/flock/media` |
 | `VITE_API_PROXY_TARGET` | Where the Vite dev server proxies `/api`. | `http://localhost:8000` |
 | `E2E_DATABASE_URL` | Database the Playwright suite wipes and re-seeds on every run. | `postgres://flock:flock@localhost:5432/flock_e2e` |
 
@@ -251,7 +252,7 @@ The brief calls this "intentionally ambiguous". What we decided, and why (full r
 
 The phone-viewport Playwright test caught a real bug that jsdom couldn't see: the bottom navigation was hidden on phones. It was fixed in its own commit.
 
-### Profile photos
+### Profile photos and tweet images
 
 - **Upload:** `PUT /api/auth/me/avatar/` (multipart). Pillow decodes the actual bytes, so the extension isn't trusted: only JPEG, PNG and WebP up to 2 MB are accepted.
 - **Processing:** EXIF orientation is applied, transparency flattened, and the image center-cropped to a square. It's stored as **two JPEG renditions**:
@@ -260,10 +261,15 @@ The phone-viewport Playwright test caught a real bug that jsdom couldn't see: th
 - **Payloads:** every user payload carries `avatar_url` and `avatar_large_url`, read from the same row, so there are no extra queries.
 - **Storage:** files go to local disk through Django's storage API, served at `/media/` (the Vite proxy forwards it like `/api`; Docker keeps them in a named volume). No cloud account is needed, so the Runbook stays zero-setup. **In production** you'd point the default storage at S3 or compatible object storage with `django-storages`. That's a settings change, not a code change.
 - **Cleanup:** old files are deleted only after the database commit, so a failed request never loses the current photo.
+- **Tweet images (bonus):**
+  - **Posting:** one image per tweet, multipart `POST /api/tweets/` (JSON still works for text-only tweets). A tweet can be text, an image, or both, and a DB check constraint enforces "text or image".
+  - **Processing:** the same shared pipeline (`apps/core/images.py`), with a 5 MB limit. The image is scaled so its longest side is at most 1600 px, **without cropping**.
+  - **Layout:** the API returns `image: {url, width, height}`, so cards reserve the exact space before the image loads (no layout shift).
+  - **Deletion:** deleting the tweet deletes the file after commit.
 
 ### Known trade-offs and limitations
 
-- No replies, retweets, quotes, hashtags, images, DMs, email verification, password reset or username changes (out of scope).
+- No replies, retweets, quotes, hashtags, DMs, email verification, password reset or username changes (out of scope). Tweets carry at most one image, and there's no alt-text input yet.
 - Notifications are polled, not pushed.
 - Search uses `ILIKE '%q%'`, which can't use a B-tree index. At scale we'd add a `pg_trgm` GIN index or a search engine.
 - Fan-out on read is chosen for consistency and simplicity (see above for how it would scale).

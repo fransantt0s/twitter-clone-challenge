@@ -405,3 +405,10 @@ Sections 1–16 are kept as approved, as the record of what was decided up front
 | Avatar is a generated placeholder; avatar uploads were a non-goal (§2) | **Profile photo upload**, stored as 96 px + 800 px square JPEGs, plus a Twitter-style **full-size preview**. Initials remain the fallback | The author asked for it after trying the app. Two renditions keep feeds light while the preview stays sharp | backend `fbcdecb`, frontend `fb80393` |
 | — | Local-disk media through Django storage (`/media/`, a Docker volume), with `django-storages` documented for production | Zero-setup Runbook: no cloud account or credentials needed | same |
 | — | Tests run with Node's `FormData`/`File`/`Blob` | jsdom's classes can't be serialized by Node's fetch, so multipart uploads never reached MSW | `b3c9995` |
+
+### Added after delivery: tweet images, bonus "Image uploads" ([spec 10](../../specs/10-tweet-images.md))
+| Approved | As built | Why | Commits |
+|---|---|---|---|
+| Image uploads were a non-goal (§2) | **One image per tweet**, scaled to ≤ 1600 px on the longest side (no crop), with width/height returned. Text becomes optional when an image is attached; a DB constraint requires text or an image | Author's request. One image keeps the scope testable, and the model can grow to several later | backend `580c60d`, frontend `2b2f6d9` |
+| Avatar-specific processing | A **shared image pipeline** (`apps/core/images.py`) used by avatars and tweet images | One place to validate, orient, flatten and encode uploads | `aec7543` |
+| — | The frontend async-query timeout raised to 3 s | Tests that pass alone timed out under the parallel full-suite load | `df3a478` |

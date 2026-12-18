@@ -13,8 +13,9 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 - **Responsive:** mobile-first (barra inferior en celular → barra de íconos en tablet → barra lateral completa en desktop).
 - **Bonus, notificaciones:** eventos de follow, like y @mención, con contador de no leídas.
 - **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
+- **Bonus, subida de imágenes:** adjuntá una imagen a un tweet (o publicá solo una imagen); tocándola se ve en tamaño completo.
 
-**Tests:** 174 tests de backend (98,8% de cobertura; el CI falla por debajo de 85%), 92 tests de integración de frontend (96,9% de líneas) y 10 tests end-to-end con Playwright (desktop y celular).
+**Tests:** 190 tests de backend (98,9% de cobertura; el CI falla por debajo de 85%), 98 tests de integración de frontend (97,1% de líneas) y 11 tests end-to-end con Playwright (desktop y celular).
 
 ---
 
@@ -145,7 +146,7 @@ Todas están en [`.env.example`](.env.example). Docker Compose define las suyas 
 | `DATABASE_URL` | URL de PostgreSQL de la base de la app. | `postgres://flock:flock@localhost:5432/flock` |
 | `CSRF_TRUSTED_ORIGINS` | Orígenes que pueden hacer requests protegidos por CSRF (el frontend). | `http://localhost:5173` |
 | `AUTH_THROTTLE_RATE` | Máximo de intentos de login/registro por cliente (sintaxis de DRF). | `10/min` |
-| `MEDIA_ROOT` | *(opcional)* Carpeta de las fotos de perfil subidas. Por defecto `backend/media/` (en Docker, un volumen). | `/var/flock/media` |
+| `MEDIA_ROOT` | *(opcional)* Carpeta de las fotos de perfil y de las imágenes de los tweets. Por defecto `backend/media/` (en Docker, un volumen). | `/var/flock/media` |
 | `VITE_API_PROXY_TARGET` | Hacia dónde el servidor de Vite redirige `/api`. | `http://localhost:8000` |
 | `E2E_DATABASE_URL` | Base que la suite de Playwright borra y vuelve a cargar en cada corrida. | `postgres://flock:flock@localhost:5432/flock_e2e` |
 
@@ -251,7 +252,7 @@ El enunciado lo deja "intencionalmente ambiguo". Qué decidimos y por qué (el d
 
 El test de Playwright en tamaño celular encontró un bug real que jsdom no podía ver: la navegación inferior estaba oculta en celulares. Se arregló en su propio commit.
 
-### Fotos de perfil
+### Fotos de perfil e imágenes en tweets
 
 - **Subida:** `PUT /api/auth/me/avatar/` (multipart). Pillow decodifica los bytes reales, así que no se confía en la extensión: solo se aceptan JPEG, PNG y WebP de hasta 2 MB.
 - **Procesamiento:** se aplica la orientación EXIF, se aplana la transparencia y se recorta cuadrada desde el centro. Se guarda en **dos versiones JPEG**:
@@ -260,10 +261,15 @@ El test de Playwright en tamaño celular encontró un bug real que jsdom no pod�
 - **Payloads:** cada usuario que devuelve la API trae `avatar_url` y `avatar_large_url`, que salen de la misma fila, así que no hay consultas extra.
 - **Almacenamiento:** los archivos van a disco local a través de la capa de storage de Django y se sirven en `/media/` (el proxy de Vite lo reenvía igual que `/api`; en Docker quedan en un volumen). No hace falta ninguna cuenta en la nube, así que el Runbook sigue sin configuración. **En producción** se apunta el storage por defecto a S3 o a un almacenamiento compatible con `django-storages`. Es un cambio de configuración, no de código.
 - **Limpieza:** los archivos viejos se borran recién después del commit en la base, así que un request que falla nunca pierde la foto actual.
+- **Imágenes en tweets (bonus):**
+  - **Publicar:** una imagen por tweet, con `POST /api/tweets/` en multipart (para tweets solo de texto sigue funcionando JSON). Un tweet puede ser texto, imagen o ambos, y un check constraint en la base exige "texto o imagen".
+  - **Procesamiento:** el mismo pipeline compartido (`apps/core/images.py`), con un límite de 5 MB. La imagen se achica para que su lado más largo mida como máximo 1600 px, **sin recortar**.
+  - **Layout:** la API devuelve `image: {url, width, height}`, así las tarjetas reservan el espacio exacto antes de que cargue la imagen (sin saltos de layout).
+  - **Borrado:** al borrar el tweet se borra el archivo, después del commit.
 
 ### Trade-offs y limitaciones conocidas
 
-- No hay respuestas, retweets, citas, hashtags, imágenes, mensajes directos, verificación de email, recuperación de contraseña ni cambio de username (fuera de alcance).
+- No hay respuestas, retweets, citas, hashtags, mensajes directos, verificación de email, recuperación de contraseña ni cambio de username (fuera de alcance). Los tweets llevan como máximo una imagen, y todavía no se puede cargar texto alternativo.
 - Las notificaciones se consultan por polling, no se empujan.
 - La búsqueda usa `ILIKE '%q%'`, que no puede usar un índice B-tree. A escala agregaríamos un índice GIN con `pg_trgm` o un motor de búsqueda.
 - Elegimos fan-out on read por consistencia y simplicidad (arriba está cómo escalaría).
