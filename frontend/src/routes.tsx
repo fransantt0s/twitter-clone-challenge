@@ -7,6 +7,7 @@ import { RedirectIfAuthenticated, RequireAuth } from './features/auth/RequireAut
 import { EditProfilePage } from './features/profile/EditProfilePage'
 import { FollowListPage } from './features/profile/FollowListPage'
 import { ProfilePage } from './features/profile/ProfilePage'
+import { SearchPage } from './features/search/SearchPage'
 import { HomePage } from './features/tweets/HomePage'
 
 export function AppRoutes() {
@@ -19,6 +20,7 @@ export function AppRoutes() {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="/settings/profile" element={<EditProfilePage />} />
           <Route path="/:username" element={<ProfilePage />} />
           <Route path="/:username/followers" element={<FollowListPage kind="followers" />} />
