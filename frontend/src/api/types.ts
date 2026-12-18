@@ -1,6 +1,10 @@
 export interface UserSummary {
   username: string
   display_name: string
+  /** 96px profile photo, or null to show initials. */
+  avatar_url: string | null
+  /** 800px profile photo for the profile header and the preview. */
+  avatar_large_url: string | null
 }
 
 export interface Me extends UserSummary {

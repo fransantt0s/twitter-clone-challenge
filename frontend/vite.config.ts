@@ -16,6 +16,8 @@ export default defineConfig({
       // Same-origin proxy: the browser only ever talks to the Vite origin, so the
       // Django session cookie stays first-party and no CORS setup is needed.
       '/api': { target: apiTarget, changeOrigin: false },
+      // Uploaded profile photos are served by Django (DEBUG) under the same origin.
+      '/media': { target: apiTarget, changeOrigin: false },
     },
   },
   test: {

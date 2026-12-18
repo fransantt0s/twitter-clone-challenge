@@ -205,7 +205,12 @@ export const handlers: RequestHandler[] = [
     const me = db.me ?? demoUser
     const tweet = makeTweet({
       text: cleaned,
-      author: { username: me.username, display_name: me.display_name },
+      author: {
+        username: me.username,
+        display_name: me.display_name,
+        avatar_url: me.avatar_url,
+        avatar_large_url: me.avatar_large_url,
+      },
       is_own: true,
     })
     db.tweets.unshift(tweet)

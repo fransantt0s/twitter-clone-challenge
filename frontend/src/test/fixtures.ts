@@ -72,7 +72,8 @@ export function follow(follower: string, following: string): void {
 }
 
 export function addUser(user: Partial<UserRecord> & { username: string }): UserRecord {
-  const record = {
+  const record: UserRecord = {
+    ...noPhoto,
     display_name: user.username,
     bio: '',
     date_joined: '2026-01-01T00:00:00Z',

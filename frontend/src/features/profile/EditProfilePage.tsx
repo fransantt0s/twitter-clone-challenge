@@ -8,6 +8,7 @@ import { FormField } from '../../components/FormField'
 import { PageHeader } from '../../components/PageHeader'
 import { fieldErrors } from '../../lib/errors'
 import { useAuth } from '../auth/useAuth'
+import { AvatarEditor } from './AvatarEditor'
 
 const BIO_MAX_LENGTH = 160
 
@@ -37,6 +38,11 @@ export function EditProfilePage() {
   return (
     <section>
       <PageHeader title="Edit profile" />
+      {user && (
+        <div className="border-b border-slate-200 p-4">
+          <AvatarEditor me={user} />
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4" noValidate>
         <FormField
           label="Display name"

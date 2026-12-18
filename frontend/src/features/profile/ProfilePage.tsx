@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { ApiError } from '../../api/client'
@@ -6,6 +7,7 @@ import { fetchUserTweets } from '../../api/tweets'
 import { fetchProfile } from '../../api/users'
 import { Avatar } from '../../components/Avatar'
 import { PageHeader } from '../../components/PageHeader'
+import { PhotoPreview } from '../../components/PhotoPreview'
 import { Spinner } from '../../components/Spinner'
 import { userFeedKey } from '../tweets/feedCache'
 import { TweetList } from '../tweets/TweetList'
@@ -24,6 +26,8 @@ export function ProfilePage() {
     queryFn: () => fetchProfile(username),
   })
   const feed = useTweetFeed(userFeedKey(username), (query) => fetchUserTweets(username, query))
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const closePreview = useCallback(() => setPreviewOpen(false), [])
 
   if (profile.isPending) return <Spinner label="Loading profile" />
   if (profile.isError) {
@@ -47,7 +51,18 @@ export function ProfilePage() {
       <PageHeader title={user.display_name} subtitle={`${user.tweet_count} tweets`} />
       <div className="border-b border-slate-200 px-4 py-4">
         <div className="flex items-start justify-between gap-3">
-          <Avatar user={user} size="lg" />
+          {user.avatar_large_url ? (
+            <button
+              type="button"
+              aria-label="View profile photo"
+              onClick={() => setPreviewOpen(true)}
+              className="rounded-full transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            >
+              <Avatar user={user} size="lg" />
+            </button>
+          ) : (
+            <Avatar user={user} size="lg" />
+          )}
           {user.is_me ? (
             <Link
               to="/settings/profile"
@@ -77,6 +92,9 @@ export function ProfilePage() {
         feed={feed}
         empty={<p className="px-6 py-12 text-center text-slate-600">No tweets yet.</p>}
       />
+      {previewOpen && user.avatar_large_url && (
+        <PhotoPreview src={user.avatar_large_url} label="Profile photo" onClose={closePreview} />
+      )}
     </section>
   )
 }

@@ -17,3 +17,10 @@ export const register = (input: RegisterInput) =>
 export const logout = () => apiFetch<void>('/auth/logout/', { method: 'POST' })
 export const updateMe = (patch: Partial<Pick<Me, 'display_name' | 'bio'>>) =>
   apiFetch<Me>('/auth/me/', { method: 'PATCH', body: patch })
+
+export function uploadAvatar(file: File) {
+  const form = new FormData()
+  form.append('avatar', file)
+  return apiFetch<Me>('/auth/me/avatar/', { method: 'PUT', body: form })
+}
+export const removeAvatar = () => apiFetch<Me>('/auth/me/avatar/', { method: 'DELETE' })
