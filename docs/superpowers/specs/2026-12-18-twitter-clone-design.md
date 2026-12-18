@@ -424,3 +424,8 @@ Sections 1–16 are kept as approved, as the record of what was decided up front
 | Approved | As built | Why | Commits |
 |---|---|---|---|
 | Light theme only; Tailwind neutrals used directly | **System / Light / Dark** themes on **semantic colour tokens** (CSS variables), with every component migrated and a source-scan test forbidding hard-coded neutrals; an inline no-flash script | Author's request. Tokens make dark mode complete by construction instead of a sprinkle of `dark:` classes | `4e33463`, tests `4899b0f`, E2E `1373989` |
+
+### Bug found by the author while testing: the notifications badge didn't clear
+| Before | After | Why | Commits |
+|---|---|---|---|
+| `mark-read` bounded by `up_to_id` (`id <= newest shown id`) | Bounded by **`up_to` = the `created_at` of the newest notification shown** (`created_at <= up_to`) | Ids don't have to follow `created_at`: the seed backdates notifications, so an older notification with a higher id was never marked read and the badge stuck at 1. The list is ordered by time, so "seen" must be bounded by time too | tests `test(notifications): reproduce badge stuck…`, fixes `fix(notifications): bound mark-read by created_at…`, `fix(frontend): mark notifications read up to the newest one shown, by time` |

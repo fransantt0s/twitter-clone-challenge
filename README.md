@@ -239,7 +239,7 @@ The brief calls this "intentionally ambiguous". What we decided, and why (full r
 - **Undo retracts:** unfollowing or unliking deletes the notification, and deleting a tweet cascades to its notifications.
 - **Mentions** use the same regex on backend and frontend, are capped at 10 per tweet (anti-spam) and only notify existing users.
 - **Delivery by polling** (the unread count every 30 s), not WebSockets/SSE. That's simpler to run (no ASGI server or long-lived connections) and to test, and a 30 s delay is fine for this product.
-- **Read state:** opening the page marks as read everything **up to the newest notification it loaded** (`up_to_id`), so one that arrives in the meantime stays unread. This visit's rows keep their highlight.
+- **Read state:** opening the page marks as read everything **up to the newest notification it loaded**. The bound is that notification's `created_at` (`up_to`), not its id, because ids don't have to follow time. One that arrives in the meantime stays unread. This visit's rows keep their highlight.
 
 ### Testing strategy
 

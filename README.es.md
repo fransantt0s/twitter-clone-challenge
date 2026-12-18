@@ -239,7 +239,7 @@ El enunciado lo deja "intencionalmente ambiguo". Qué decidimos y por qué (el d
 - **Deshacer retira:** dejar de seguir o sacar el like borra la notificación, y borrar un tweet borra en cascada sus notificaciones.
 - **Las menciones** usan la misma regex en backend y frontend, tienen un máximo de 10 por tweet (anti-spam) y solo notifican a usuarios existentes.
 - **Entrega por polling** (el contador de no leídas cada 30 s), no WebSockets/SSE. Es más simple de operar (sin servidor ASGI ni conexiones abiertas) y de testear, y una demora de 30 s está bien para este producto.
-- **Estado de lectura:** abrir la página marca como leído todo **hasta la notificación más nueva que cargó** (`up_to_id`), así una que llegue mientras tanto queda sin leer. En esa visita, las filas nuevas siguen resaltadas.
+- **Estado de lectura:** abrir la página marca como leído todo **hasta la notificación más nueva que cargó**. El límite es la fecha de esa notificación (`up_to`), no su id, porque los ids no tienen por qué seguir el orden del tiempo. Una que llegue mientras tanto queda sin leer. En esa visita, las filas nuevas siguen resaltadas.
 
 ### Estrategia de testing
 

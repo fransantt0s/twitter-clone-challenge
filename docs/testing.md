@@ -66,7 +66,7 @@ npx playwright test --headed                          # watch the browser
 | `social/test_profiles_api.py` | Exact follower/following/tweet counts; `is_me` / `is_following`; case-insensitive lookup; 404/401 |
 | `social/test_search_api.py` | Matches username or display name, any case; **username-prefix matches ranked first**; excludes the searcher; `is_following`; pagination; blank or too-long query → 400; suggestions exclude me and people I follow, most-followed first, max 5 |
 | `notifications/test_services.py` | Follow/like/mention create notifications; **no duplicates** on re-follow or like → unlike → like; unfollow/unlike **retract**; no self-notifications; mentions only notify existing users; tweet delete cascades; unread count + mark all read |
-| `notifications/test_notifications_api.py` | Newest-first payload shape; unread count; mark-read; users only see their own; 401s; **`up_to_id` keeps newer notifications unread**; invalid `up_to_id` → 400; **cursor paging has no duplicates when new notifications arrive** |
+| `notifications/test_notifications_api.py` | Newest-first payload shape; unread count; mark-read; users only see their own; 401s; **`up_to` keeps newer notifications unread**; **a higher id with an older timestamp still counts as seen** (badge regression); invalid `up_to` → 400; **cursor paging has no duplicates when new notifications arrive** |
 | `core/test_seed.py` | 12 users, all with tweets; follows and cross-likes; tweets spread over two weeks or more; demo login + timeline ≥ 20 + unread ≥ 3; idempotent; `--reset` recreates the data and keeps superusers; **a clear error (no crash, no partial data) if a seed handle is taken**; `--reset` + re-seed are atomic; notifications backdated after their events |
 | `core/test_health.py` | Health endpoint |
 
@@ -149,7 +149,8 @@ Bugs that tests caught or now guard against:
 | Bug | Guarded by |
 |---|---|
 | Bottom nav hidden on phones (jsdom can't see CSS) | `e2e/mobile.spec.ts` |
-| A notification arriving while the page loads was marked read unseen | `test_mark_read_up_to_id_keeps_newer_notifications_unread`, `NotificationsPage.test.tsx` › only marks what was shown |
+| A notification arriving while the page loads was marked read unseen | `test_mark_read_up_to_keeps_newer_notifications_unread`, `NotificationsPage.test.tsx` › only marks what was shown |
+| Badge stayed at 1 after visiting notifications (mark-read was bounded by id; ids don't follow time) | `test_mark_read_up_to_does_not_depend_on_id_order`, `NotificationsPage.test.tsx` › clears the badge even when an older notification has a higher id |
 | "Load more" repeated notifications | `test_notifications_cursor_has_no_duplicates_when_new_ones_arrive` |
 | New tweet missing from your cached profile | `ComposeBox.test.tsx` › shows the new tweet on my cached profile… |
 | Backend/frontend disagreed on `josé@ana` | `test_extract_mentions[josé@ana]`, `mentions.test.tsx` › matches the backend boundary rule… |
