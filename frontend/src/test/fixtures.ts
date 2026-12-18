@@ -1,4 +1,4 @@
-import type { Me, Profile, Tweet, UserListItem, UserSummary } from '../api/types'
+import type { Me, Notification, Profile, Tweet, UserListItem, UserSummary } from '../api/types'
 
 export const demoUser: Me = {
   username: 'demo',
@@ -37,8 +37,9 @@ export const db: {
   tweets: Tweet[]
   users: UserRecord[]
   follows: { follower: string; following: string }[]
+  notifications: Notification[]
   failLikes: boolean
-} = { me: null, tweets: [], users: baseUsers(), follows: [], failLikes: false }
+} = { me: null, tweets: [], users: baseUsers(), follows: [], notifications: [], failLikes: false }
 
 let nextId = 1
 
@@ -47,6 +48,7 @@ export function resetDb(): void {
   db.tweets = []
   db.users = baseUsers()
   db.follows = []
+  db.notifications = []
   db.failLikes = false
   nextId = 1
 }
@@ -118,4 +120,18 @@ export function seedTweets(count: number, overrides: Partial<Tweet> = {}): Tweet
   const tweets = Array.from({ length: count }, (_, i) => makeTweet({ minutesAgo: i, ...overrides }))
   db.tweets.push(...tweets)
   return tweets
+}
+
+export function addNotification(overrides: Partial<Notification> = {}): Notification {
+  const notification: Notification = {
+    id: nextId++,
+    verb: 'follow',
+    actor: ana,
+    tweet: null,
+    created_at: new Date().toISOString(),
+    read: false,
+    ...overrides,
+  }
+  db.notifications.unshift(notification)
+  return notification
 }

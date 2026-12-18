@@ -150,6 +150,17 @@ export const handlers: RequestHandler[] = [
     )
   }),
 
+  http.get(api('/notifications/'), ({ request }) =>
+    HttpResponse.json(numberPage(db.notifications, request, '/notifications/')),
+  ),
+  http.get(api('/notifications/unread-count/'), () =>
+    HttpResponse.json({ count: db.notifications.filter((n) => !n.read).length }),
+  ),
+  http.post(api('/notifications/mark-read/'), () => {
+    db.notifications = db.notifications.map((n) => ({ ...n, read: true }))
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   http.get(api('/timeline/'), ({ request }) =>
     HttpResponse.json(cursorPage(db.tweets, request, '/timeline/')),
   ),
