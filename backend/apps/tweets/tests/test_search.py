@@ -115,3 +115,16 @@ def test_text_search_gin_index_exists():
     assert row is not None
     assert "gin" in row[0].lower()
     assert "to_tsvector" in row[0].lower()
+
+
+def test_search_query_plan_uses_the_gin_index(user):
+    """Guards the coupling between search_tweets' expression and the index definition."""
+    TweetFactory(text="coffee time")
+    sql, params = search_tweets(viewer=user, query="coffee").query.sql_with_params()
+
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL enable_seqscan = off")
+        cursor.execute("EXPLAIN " + sql, params)
+        plan = "\n".join(row[0] for row in cursor.fetchall())
+
+    assert "tweet_text_search_idx" in plan
