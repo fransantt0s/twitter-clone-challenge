@@ -38,3 +38,12 @@ Page<T>      = {count, next, previous, results: T[]}
 - [ ] Following yourself returns 400 with `detail`.
 - [ ] 25 followers → `count == 25`, first page has 20 results and a `next` link.
 - [ ] Profile counts are exact; `is_me` is true only on your own profile.
+
+## UI
+- **Profile** (`/:username`): header with a large avatar, display name, `@username`, bio and "Joined Month YYYY". Counts link to `/:username/followers` and `/:username/following`; the tweet count shows in the header subtitle. Below the header, the user's tweets (same card and infinite scroll as Home).
+  - Someone else's profile shows a **Follow / Following** toggle (`aria-pressed`). Your own profile shows an "Edit profile" link instead.
+  - An unknown username shows "This account doesn't exist".
+- **Follow button:** updates immediately (optimistic), then refreshes the profile counts, follower lists, suggestions and the home timeline.
+- **Followers / Following** (`/:username/followers`, `/:username/following`): two tabs, rows with avatar, names, bio and a follow toggle (hidden on your own row), and "Load more" for the next page.
+- **Edit profile** (`/settings/profile`): "Display name" and "Bio" fields (the bio shows remaining characters out of 160). "Save" updates the session user and returns to your profile; API errors show under each field.
+- **Who to follow:** a sidebar card on desktop, also shown in the empty Home timeline. It lists up to 5 suggestions, each with a follow toggle.
