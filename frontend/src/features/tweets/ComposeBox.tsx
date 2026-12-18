@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 
 import { createTweet } from '../../api/tweets'
 import { Avatar } from '../../components/Avatar'
@@ -13,12 +13,7 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const textareaId = useId()
-  const textarea = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState('')
-
-  useEffect(() => {
-    if (autoFocus) textarea.current?.focus()
-  }, [autoFocus])
 
   const post = useMutation({
     mutationFn: () => createTweet(text),
@@ -50,7 +45,8 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
         </label>
         <textarea
           id={textareaId}
-          ref={textarea}
+          // Focus during mount (not in an effect), so it can't race with what renders next.
+          autoFocus={autoFocus}
           rows={2}
           placeholder="What's happening?"
           value={text}
