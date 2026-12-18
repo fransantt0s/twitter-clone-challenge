@@ -79,13 +79,15 @@ export const handlers: RequestHandler[] = [
   http.post(api('/tweets/:id/like/'), ({ params }) => {
     if (db.failLikes) return HttpResponse.json({ detail: 'boom' }, { status: 500 })
     const tweet = findTweet(params.id)!
-    if (!tweet.liked_by_me) Object.assign(tweet, { liked_by_me: true, like_count: tweet.like_count + 1 })
+    if (!tweet.liked_by_me)
+      Object.assign(tweet, { liked_by_me: true, like_count: tweet.like_count + 1 })
     return HttpResponse.json({ like_count: tweet.like_count, liked_by_me: true })
   }),
   http.delete(api('/tweets/:id/like/'), ({ params }) => {
     if (db.failLikes) return HttpResponse.json({ detail: 'boom' }, { status: 500 })
     const tweet = findTweet(params.id)!
-    if (tweet.liked_by_me) Object.assign(tweet, { liked_by_me: false, like_count: tweet.like_count - 1 })
+    if (tweet.liked_by_me)
+      Object.assign(tweet, { liked_by_me: false, like_count: tweet.like_count - 1 })
     return HttpResponse.json({ like_count: tweet.like_count, liked_by_me: false })
   }),
 ]
