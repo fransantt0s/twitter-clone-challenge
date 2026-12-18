@@ -58,7 +58,7 @@ export function PrimaryNav({ username, unreadCount }: PrimaryNavProps) {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-slate-200 bg-white/95 backdrop-blur sm:sticky sm:top-0 sm:h-screen sm:flex-col sm:gap-1 sm:border-t-0 sm:bg-transparent sm:px-2 sm:pt-16"
+      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-slate-200 bg-white/95 backdrop-blur sm:sticky sm:top-0 sm:h-screen sm:flex-col sm:gap-1 sm:border-t-0 sm:bg-transparent sm:backdrop-blur-none sm:px-2 sm:pt-16"
     >
       <NavItem to="/" end label="Home" icon={<HomeIcon />} />
       <NavItem to="/search" label="Search" icon={<SearchIcon />} />

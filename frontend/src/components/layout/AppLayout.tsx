@@ -19,7 +19,7 @@ export function AppLayout() {
       <div className="sm:relative sm:w-20 sm:shrink-0 lg:w-64">
         <Link
           to="/"
-          className="absolute left-0 right-0 top-3 hidden px-5 text-2xl font-black text-brand-500 sm:block lg:px-6"
+          className="absolute left-0 right-0 top-3 z-30 hidden px-5 text-2xl font-black text-brand-500 sm:block lg:px-6"
         >
           <span className="lg:hidden" aria-hidden="true">
             F
