@@ -4,6 +4,8 @@ import type { CursorPage, Page } from '../api/types'
 import {
   db,
   demoUser,
+  noPhoto,
+  samplePhoto,
   follow,
   isFollowing,
   makeTweet,
@@ -70,7 +72,13 @@ export const handlers: RequestHandler[] = [
     if (body.username === 'taken') {
       return HttpResponse.json({ username: ['This username is already taken.'] }, { status: 400 })
     }
-    db.me = { username: body.username, email: body.email, display_name: body.display_name, bio: '' }
+    db.me = {
+      ...noPhoto,
+      username: body.username,
+      email: body.email,
+      display_name: body.display_name,
+      bio: '',
+    }
     return HttpResponse.json(db.me, { status: 201 })
   }),
   http.post(api('/auth/logout/'), () => {
@@ -103,6 +111,24 @@ export const handlers: RequestHandler[] = [
     )
     return HttpResponse.json(numberPage(matches.map(toListItem), request, '/users/'))
   }),
+  http.put(api('/auth/me/avatar/'), async ({ request }) => {
+    const file = (await request.formData()).get('avatar')
+    if (!(file instanceof File) || !/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      return HttpResponse.json(
+        { avatar: ['Upload a valid JPEG, PNG or WebP image.'] },
+        { status: 400 },
+      )
+    }
+    db.me = { ...db.me!, ...samplePhoto }
+    Object.assign(findUser(db.me.username) ?? {}, samplePhoto)
+    return HttpResponse.json(db.me)
+  }),
+  http.delete(api('/auth/me/avatar/'), () => {
+    db.me = { ...db.me!, ...noPhoto }
+    Object.assign(findUser(db.me.username) ?? {}, noPhoto)
+    return HttpResponse.json(db.me)
+  }),
+
   http.get(api('/users/suggestions/'), () => {
     const me = db.me?.username ?? ''
     const candidates = db.users.filter((u) => u.username !== me && !isFollowing(me, u.username))

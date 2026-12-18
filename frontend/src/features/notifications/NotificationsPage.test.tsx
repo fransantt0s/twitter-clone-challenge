@@ -2,12 +2,12 @@ import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { addNotification, db, loginAs } from '../../test/fixtures'
+import { addNotification, db, loginAs, noPhoto } from '../../test/fixtures'
 import { api } from '../../test/handlers'
 import { renderApp } from '../../test/render'
 import { server } from '../../test/server'
 
-const juan = { username: 'juan', display_name: 'Juan Pérez' }
+const juan = { ...noPhoto, username: 'juan', display_name: 'Juan Pérez' }
 
 async function openNotifications() {
   loginAs()
