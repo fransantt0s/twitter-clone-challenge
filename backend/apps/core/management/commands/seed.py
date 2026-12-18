@@ -1,13 +1,15 @@
 import random
 from datetime import timedelta
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.accounts.models import User
 from apps.accounts.services import register_user
 from apps.core import seed_data
+from apps.notifications.models import Notification
 from apps.social.models import Follow
 from apps.social.services import follow_user
 from apps.tweets.models import Tweet
@@ -28,14 +30,16 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, reset: bool = False, **options):
-        if reset:
-            deleted, _ = User.objects.filter(is_superuser=False).delete()
-            self.stdout.write(f"Reset: removed {deleted} rows.")
-        elif User.objects.filter(email=seed_data.DEMO_EMAIL).exists():
+        if not reset and User.objects.filter(email=seed_data.DEMO_EMAIL).exists():
             self.stdout.write("Seed data already present; skipping.")
             return
 
+        # Reset and re-seed in ONE transaction: a failure half-way leaves the old data intact.
         with transaction.atomic():
+            if reset:
+                deleted, _ = User.objects.filter(is_superuser=False).delete()
+                self.stdout.write(f"Reset: removed {deleted} rows.")
+            self._ensure_seed_identities_are_free()
             self._seed(random.Random(RANDOM_SEED))
 
         self.stdout.write(
@@ -46,11 +50,25 @@ class Command(BaseCommand):
             )
         )
 
+    @staticmethod
+    def _ensure_seed_identities_are_free() -> None:
+        """Real accounts may already use a seed handle or email; never crash or merge into them."""
+        clashes = Q()
+        for row in seed_data.USERS:
+            clashes |= Q(username__iexact=row["username"]) | Q(email__iexact=row["email"])
+        taken = sorted(User.objects.filter(clashes).values_list("username", flat=True))
+        if taken:
+            raise CommandError(
+                f"Seed usernames/emails already in use by: {', '.join(taken)}. "
+                "Run `python manage.py seed --reset` to replace all non-superuser data."
+            )
+
     def _seed(self, rng: random.Random) -> None:
         users = {row["username"]: self._create_user(row) for row in seed_data.USERS}
         self._create_follows(users, rng)
         tweets = self._create_tweets(users, rng)
         self._create_likes(users, tweets, rng)
+        self._backdate_notifications(rng)
 
     @staticmethod
     def _create_user(row: dict[str, str]) -> User:
@@ -102,3 +120,16 @@ class Command(BaseCommand):
             for tweet in tweets:
                 if tweet.author_id in following[user.pk] and rng.random() < ratio:
                     like_tweet(user=user, tweet=tweet)
+
+    @staticmethod
+    def _backdate_notifications(rng: random.Random) -> None:
+        """Place each notification shortly after its event instead of at seeding time."""
+        now = timezone.now()
+        for notification in Notification.objects.select_related("tweet"):
+            if notification.tweet is not None:
+                start = notification.tweet.created_at
+            else:  # follows have no tweet: spread them over the seeded history
+                start = now - timedelta(days=HISTORY_DAYS)
+            window = max(int((now - start).total_seconds()), 1)
+            notification.created_at = start + timedelta(seconds=rng.randint(0, window))
+            notification.save(update_fields=["created_at"])
