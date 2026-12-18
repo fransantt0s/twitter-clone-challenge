@@ -502,3 +502,27 @@ Each frontend task starts by appending a `## UI` section to the matching `docs/s
 - [ ] **Step 3:** Responsive check at 375, 768, 1280 px on every page; fix issues as `fix(frontend): …` / `style(frontend): …` commits.
 - [ ] **Step 4:** Cleanup pass: dead code, console logs, TODOs, consistent naming; `ruff`, `eslint` clean. Commit `chore: final cleanup`.
 - [ ] **Step 5:** With the user's confirmation: `gh repo create <name> --public --source . --push`; verify CI is green on GitHub.
+
+---
+
+## Addendum (post-delivery): profile photos — spec `docs/specs/09-avatars.md`
+
+### Task 24: Backend avatar upload
+**Files:** create `backend/apps/accounts/avatars.py`, `apps/accounts/tests/test_avatars.py`; modify `accounts/models.py` (+migration), `serializers.py`, `views.py`, `urls.py`, `social/serializers.py`, `config/settings.py`, `config/urls.py`, `requirements.txt` (`Pillow>=11`), `conftest.py` (autouse tmp `MEDIA_ROOT`).
+**Interfaces:**
+- `User.avatar` / `User.avatar_large`: `ImageField(upload_to="avatars/", blank=True)`.
+- `avatars.MAX_AVATAR_BYTES = 2 * 1024 * 1024`, `THUMB_SIZE = 96`, `LARGE_SIZE = 800`.
+- `avatars.render_avatar(upload: File) -> tuple[ContentFile, ContentFile]` (thumb, large; raises `django.core.exceptions.ValidationError`).
+- `avatars.set_avatar(user, upload) -> User`, `avatars.remove_avatar(user) -> User` (delete old files).
+- Serializer mixin `AvatarUrlsMixin` adding `avatar_url`, `avatar_large_url` (relative `/media/...` or `None`) to `UserSummarySerializer`, `MeSerializer`, `UserListSerializer`, `ProfileSerializer`.
+- `PUT|DELETE /api/auth/me/avatar/` (`MultiPartParser`).
+**Tests:** valid PNG → both sizes exact; small image not upscaled; RGBA flattened; EXIF rotation; GIF / text / >2 MB rejected; replace deletes old files; delete clears; URLs appear in tweet/profile/list payloads; 401s; timeline query count unchanged.
+**Commits:** `test(accounts): …` → `feat(accounts): …`.
+
+### Task 25: Frontend photo, upload and preview
+**Files:** modify `src/api/{client,types,auth}.ts`, `components/Avatar.tsx`, `features/profile/{EditProfilePage,ProfilePage}.tsx`, `vite.config.ts` (proxy `/media`), test fixtures/handlers; create `components/PhotoPreview.tsx`, tests.
+**Interfaces:** `apiFetch` accepts `body: FormData` (no JSON header); `uploadAvatar(file: File): Promise<Me>`, `removeAvatar(): Promise<Me>`; `UserSummary.avatar_url: string | null`, `avatar_large_url: string | null`; `<Avatar user size />` renders `<img>` when `avatar_url`; `<PhotoPreview src alt onClose />` dialog.
+**Tests:** Avatar image vs initials (+ broken image fallback); Edit profile upload shows photo in menu, error shown, remove → initials; profile preview opens, closes via Escape / backdrop / Close, focus returns; no button without photo.
+
+### Task 26: Docker, E2E, docs
+Media volume in Compose, `media/` git-ignored, Playwright test uploads a real PNG and opens the preview, README + design §17 + testing.md updated.
