@@ -10,8 +10,14 @@ export const fetchTimeline = (query: string | null) =>
   apiFetch<CursorPage<Tweet>>(`/timeline/${query ?? ''}`)
 export const fetchUserTweets = (username: string, query: string | null) =>
   apiFetch<CursorPage<Tweet>>(`/users/${encodeURIComponent(username)}/tweets/${query ?? ''}`)
-export const createTweet = (text: string) =>
-  apiFetch<Tweet>('/tweets/', { method: 'POST', body: { text } })
+/** JSON for text-only tweets; multipart when an image is attached. */
+export function createTweet(text: string, image?: File | null) {
+  if (!image) return apiFetch<Tweet>('/tweets/', { method: 'POST', body: { text } })
+  const form = new FormData()
+  form.append('text', text)
+  form.append('image', image)
+  return apiFetch<Tweet>('/tweets/', { method: 'POST', body: form })
+}
 export const deleteTweet = (id: number) => apiFetch<void>(`/tweets/${id}/`, { method: 'DELETE' })
 export const likeTweet = (id: number) =>
   apiFetch<LikeState>(`/tweets/${id}/like/`, { method: 'POST' })

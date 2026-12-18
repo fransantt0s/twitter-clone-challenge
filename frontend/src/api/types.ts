@@ -27,11 +27,18 @@ export interface Profile extends UserSummary {
   is_me: boolean
 }
 
+export interface TweetImage {
+  url: string
+  width: number
+  height: number
+}
+
 export interface Tweet {
   id: number
   text: string
   created_at: string
   author: UserSummary
+  image: TweetImage | null
   like_count: number
   liked_by_me: boolean
   is_own: boolean

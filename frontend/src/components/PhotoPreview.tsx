@@ -5,10 +5,12 @@ interface PhotoPreviewProps {
   src: string
   label: string
   onClose: () => void
+  /** Profile photos are circles; tweet images keep their rectangle. */
+  shape?: 'circle' | 'rect'
 }
 
 /** Full-screen photo lightbox: Escape, the Close button or a backdrop click dismiss it. */
-export function PhotoPreview({ src, label, onClose }: PhotoPreviewProps) {
+export function PhotoPreview({ src, label, onClose, shape = 'circle' }: PhotoPreviewProps) {
   const closeButton = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -55,7 +57,11 @@ export function PhotoPreview({ src, label, onClose }: PhotoPreviewProps) {
       <img
         src={src}
         alt={label}
-        className="relative max-h-[85vh] w-full max-w-[min(85vh,800px)] rounded-full object-cover shadow-2xl"
+        className={
+          shape === 'circle'
+            ? 'relative max-h-[85vh] w-full max-w-[min(85vh,800px)] rounded-full object-cover shadow-2xl'
+            : 'relative max-h-[90vh] max-w-full rounded-lg object-contain shadow-2xl'
+        }
       />
     </div>,
     document.body,
