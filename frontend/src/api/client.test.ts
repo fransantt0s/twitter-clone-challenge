@@ -33,7 +33,9 @@ describe('apiFetch', () => {
   })
 
   it('throws ApiError with status and data', async () => {
-    server.use(http.get(api('/broken/'), () => HttpResponse.json({ text: ['bad'] }, { status: 400 })))
+    server.use(
+      http.get(api('/broken/'), () => HttpResponse.json({ text: ['bad'] }, { status: 400 })),
+    )
 
     const error = await apiFetch('/broken/').catch((e: unknown) => e)
 

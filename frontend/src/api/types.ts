@@ -1,0 +1,58 @@
+export interface UserSummary {
+  username: string
+  display_name: string
+}
+
+export interface Me extends UserSummary {
+  email: string
+  bio: string
+}
+
+export interface UserListItem extends UserSummary {
+  bio: string
+  is_following: boolean
+}
+
+export interface Profile extends UserSummary {
+  bio: string
+  date_joined: string
+  follower_count: number
+  following_count: number
+  tweet_count: number
+  is_following: boolean
+  is_me: boolean
+}
+
+export interface Tweet {
+  id: number
+  text: string
+  created_at: string
+  author: UserSummary
+  like_count: number
+  liked_by_me: boolean
+  is_own: boolean
+}
+
+export type NotificationVerb = 'follow' | 'like' | 'mention'
+
+export interface Notification {
+  id: number
+  verb: NotificationVerb
+  actor: UserSummary
+  tweet: { id: number; text: string } | null
+  created_at: string
+  read: boolean
+}
+
+export interface CursorPage<T> {
+  next: string | null
+  previous: string | null
+  results: T[]
+}
+
+export interface Page<T> extends CursorPage<T> {
+  count: number
+}
+
+/** DRF validation error shape: field -> messages, or a top-level `detail`. */
+export type FieldErrors = Record<string, string[] | string>
