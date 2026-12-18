@@ -6,6 +6,7 @@ import {
   demoUser,
   noPhoto,
   samplePhoto,
+  sampleTweetImage,
   follow,
   isFollowing,
   makeTweet,
@@ -197,9 +198,26 @@ export const handlers: RequestHandler[] = [
     return HttpResponse.json(cursorPage(own, request, `/users/${params.username}/tweets/`))
   }),
   http.post(api('/tweets/'), async ({ request }) => {
-    const { text } = (await request.json()) as { text: string }
+    let text = ''
+    let image: File | null = null
+    if (request.headers.get('Content-Type')?.startsWith('multipart/form-data')) {
+      const form = await request.formData()
+      text = String(form.get('text') ?? '')
+      image = form.get('image') as File | null
+      if (image && !/^image\/(jpeg|png|webp)$/.test(image.type)) {
+        return HttpResponse.json(
+          { image: ['Upload a valid JPEG, PNG or WebP image.'] },
+          { status: 400 },
+        )
+      }
+    } else {
+      text = ((await request.json()) as { text: string }).text
+    }
     const cleaned = text.trim()
-    if (!cleaned || [...cleaned].length > 280) {
+    if (!cleaned && !image) {
+      return HttpResponse.json({ text: ['Add some text or an image.'] }, { status: 400 })
+    }
+    if ([...cleaned].length > 280) {
       return HttpResponse.json({ text: ['Tweets can be at most 280 characters.'] }, { status: 400 })
     }
     const me = db.me ?? demoUser
@@ -212,6 +230,7 @@ export const handlers: RequestHandler[] = [
         avatar_large_url: me.avatar_large_url,
       },
       is_own: true,
+      image: image ? sampleTweetImage : null,
     })
     db.tweets.unshift(tweet)
     return HttpResponse.json(tweet, { status: 201 })

@@ -3,6 +3,8 @@ import type { Me, Notification, Profile, Tweet, UserListItem, UserSummary } from
 /** Users without a profile photo (the default; the UI shows initials). */
 export const noPhoto = { avatar_url: null, avatar_large_url: null }
 
+export const sampleTweetImage = { url: '/media/tweets/sample.jpg', width: 1200, height: 800 }
+
 export const samplePhoto = {
   avatar_url: '/media/avatars/thumb.jpg',
   avatar_large_url: '/media/avatars/large.jpg',
@@ -125,6 +127,7 @@ export function makeTweet(overrides: Partial<Tweet> & { minutesAgo?: number } = 
     text: `Tweet number ${id}`,
     created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
     author: ana,
+    image: null,
     like_count: 0,
     liked_by_me: false,
     is_own: false,

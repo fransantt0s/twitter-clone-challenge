@@ -5,6 +5,12 @@ import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 import { resetDb } from './fixtures'
 import { server } from './server'
 
+// jsdom has no object URLs; the composer uses them for local image previews.
+Object.assign(URL, {
+  createObjectURL: (blob: Blob) => `blob:mock/${(blob as File).name ?? 'file'}`,
+  revokeObjectURL: () => undefined,
+})
+
 // jsdom replaces FormData/File/Blob with its own classes, which Node's fetch (used by MSW)
 // can't serialize: multipart uploads would arrive as "[object FormData]". Use Node's.
 const NodeFormData = (
