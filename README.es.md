@@ -6,7 +6,7 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 **Django + Django REST Framework + PostgreSQL** en el backend y **React + TypeScript + Vite** en el frontend.
 
 **Funcionalidades**
-- **Cuentas:** registro, login y logout con autenticación propia por cookie de sesión; perfil con username único, bio y avatar placeholder.
+- **Cuentas:** registro, login y logout con autenticación propia por cookie de sesión; perfil con username único, bio y una **foto de perfil** que podés subir (hasta entonces se muestran las iniciales). Tocando una foto de perfil se ve en tamaño completo.
 - **Tweets:** publicar (280 caracteres, contando bien los emoji), borrar los propios y un timeline de la gente que seguís con scroll infinito.
 - **Social:** seguir/dejar de seguir, like/unlike con contador en vivo, listas de seguidores y seguidos.
 - **Búsqueda:** usuarios por nombre o username, más sugerencias de "a quién seguir".
@@ -14,7 +14,7 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 - **Bonus, notificaciones:** eventos de follow, like y @mención, con contador de no leídas.
 - **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
 
-**Tests:** 158 tests de backend (98,7% de cobertura; el CI falla por debajo de 85%), 81 tests de integración de frontend (96,8% de líneas) y 9 tests end-to-end con Playwright (desktop y celular).
+**Tests:** 174 tests de backend (98,8% de cobertura; el CI falla por debajo de 85%), 92 tests de integración de frontend (96,9% de líneas) y 10 tests end-to-end con Playwright (desktop y celular).
 
 ---
 
@@ -145,6 +145,7 @@ Todas están en [`.env.example`](.env.example). Docker Compose define las suyas 
 | `DATABASE_URL` | URL de PostgreSQL de la base de la app. | `postgres://flock:flock@localhost:5432/flock` |
 | `CSRF_TRUSTED_ORIGINS` | Orígenes que pueden hacer requests protegidos por CSRF (el frontend). | `http://localhost:5173` |
 | `AUTH_THROTTLE_RATE` | Máximo de intentos de login/registro por cliente (sintaxis de DRF). | `10/min` |
+| `MEDIA_ROOT` | *(opcional)* Carpeta de las fotos de perfil subidas. Por defecto `backend/media/` (en Docker, un volumen). | `/var/flock/media` |
 | `VITE_API_PROXY_TARGET` | Hacia dónde el servidor de Vite redirige `/api`. | `http://localhost:8000` |
 | `E2E_DATABASE_URL` | Base que la suite de Playwright borra y vuelve a cargar en cada corrida. | `postgres://flock:flock@localhost:5432/flock_e2e` |
 
@@ -249,6 +250,16 @@ El enunciado lo deja "intencionalmente ambiguo". Qué decidimos y por qué (el d
 | End-to-end | Playwright (Django + Vite + PostgreSQL reales) | Registro → logout → login; publicar; seguir desde la búsqueda → tweets en el home; like; contador de notificaciones; navegación en **tamaño celular** |
 
 El test de Playwright en tamaño celular encontró un bug real que jsdom no podía ver: la navegación inferior estaba oculta en celulares. Se arregló en su propio commit.
+
+### Fotos de perfil
+
+- **Subida:** `PUT /api/auth/me/avatar/` (multipart). Pillow decodifica los bytes reales, así que no se confía en la extensión: solo se aceptan JPEG, PNG y WebP de hasta 2 MB.
+- **Procesamiento:** se aplica la orientación EXIF, se aplana la transparencia y se recorta cuadrada desde el centro. Se guarda en **dos versiones JPEG**:
+  - 96 px para feeds, listas y menús, de unos pocos KB;
+  - 800 px para el encabezado del perfil y la vista ampliada, nítida en pantallas de alta densidad.
+- **Payloads:** cada usuario que devuelve la API trae `avatar_url` y `avatar_large_url`, que salen de la misma fila, así que no hay consultas extra.
+- **Almacenamiento:** los archivos van a disco local a través de la capa de storage de Django y se sirven en `/media/` (el proxy de Vite lo reenvía igual que `/api`; en Docker quedan en un volumen). No hace falta ninguna cuenta en la nube, así que el Runbook sigue sin configuración. **En producción** se apunta el storage por defecto a S3 o a un almacenamiento compatible con `django-storages`. Es un cambio de configuración, no de código.
+- **Limpieza:** los archivos viejos se borran recién después del commit en la base, así que un request que falla nunca pierde la foto actual.
 
 ### Trade-offs y limitaciones conocidas
 

@@ -6,10 +6,10 @@ This document maps the test suite: what each layer checks, where every test live
 
 | Layer | Count | Tools | Runs against |
 |---|---|---|---|
-| Backend unit + integration | 158 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
+| Backend unit + integration | 174 tests | pytest, pytest-django, factory_boy, pytest-cov | Real PostgreSQL (throwaway `test_flock` DB) |
 | Backend E2E-style auth flow | 1 test (in the 151) | DRF `APIClient(enforce_csrf_checks=True)` | Real sessions + CSRF middleware |
-| Frontend integration | 81 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
-| End-to-end | 9 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
+| Frontend integration | 92 tests | Vitest, Testing Library, MSW | Real routes, providers and components; the network is mocked |
+| End-to-end | 10 tests | Playwright | Real Django + Vite + PostgreSQL in Chromium (desktop + phone viewport) |
 
 Gates:
 - Backend coverage must stay at or above **85%** (`--cov-fail-under=85` in `backend/pyproject.toml`). It's currently about 98.7%.
@@ -51,6 +51,7 @@ npx playwright test --headed                          # watch the browser
 | `accounts/test_models.py` | Email lowercased on save; **case-insensitive unique** username and email (DB constraints); username rules: length, allowed characters, reserved names (`admin`, `Search`, `SETTINGS`…) |
 | `accounts/test_auth_api.py` | Register (201 + logged in, duplicate username/email in any case, weak password, reserved username, required fields); login (session cookie, case-insensitive email, **generic error** for wrong password *and* unknown email, inactive user); logout; `me` read/update (bio limit, username/email read-only); **throttling** (11th attempt → 429); every endpoint's 401 |
 | `accounts/test_services.py` | **Concurrent sign-up race**: when the DB unique constraint (not the serializer pre-check) rejects a username/email, the API returns 400 with a field error, not 500 |
+| `accounts/test_avatars.py` | Photo processing: **96 px + 800 px square renditions**, no upscaling, transparency flattened, **EXIF orientation honoured**; GIF / non-image / > 2 MB rejected; replacing or removing deletes old files (after commit); upload/delete API and 401s; `avatar_url` present in tweet, profile, list and `me` payloads |
 | `accounts/test_auth_flow.py` | **E2E-style flow with CSRF enforced:** csrf → register (403 without the token, 201 with it) → me → logout → me 401 → login → me |
 | `tweets/test_models.py` | DB check constraint rejects empty text; `__str__` |
 | `tweets/test_services.py` | Trimming; empty and whitespace-only rejected; exactly 280 accepted, 281 rejected; **280 emoji accepted, 281 rejected**; only the author can delete; newest-first ordering |
@@ -89,6 +90,8 @@ Shared fixtures live in `backend/conftest.py`:
 | `features/search/SearchPage.test.tsx` | Empty prompt; search by name; query from the URL; no results; follow from results; load more; the sidebar search box navigates here |
 | `features/notifications/NotificationsPage.test.tsx` | Copy for follow/like/mention; unread highlight; **visit clears the badge**; **only what was shown is marked read**; empty state |
 | `features/notifications/useUnreadCount.test.tsx` | **Polls every 30 s** (fake timers); no requests while logged out |
+| `components/Avatar.test.tsx` | Initials without a photo; 96 px photo, 800 px for large sizes; broken image falls back to initials |
+| `features/profile/ProfilePhoto.test.tsx` | **Upload → photo in the account menu**; API error shown; remove → initials; **preview dialog** opens with the large photo, focus on Close, closes with Escape (focus returns), the Close button and the backdrop; no preview without a photo |
 | `lib/*.test.ts(x)` | Pure helpers: relative time, mention linkifier, avatar colour + initials, `uniqueBy` |
 
 The test infrastructure lives in `src/test/`:
@@ -103,6 +106,7 @@ The test infrastructure lives in `src/test/`:
 |---|---|
 | `auth.spec.ts` | **Register → logout → log back in**; wrong password shows the error; a protected route redirects to login and back; the session survives a reload |
 | `core.spec.ts` | Post a tweet → top of the timeline (and after a reload); **follow `marta` from search → her tweets on Home**; like → counter +1 (persists after a reload); a mention from another user (arranged through the API) → badge → visiting notifications clears it |
+| `profile-photo.spec.ts` | Uploads a **real PNG** → processed by Pillow → the menu shows it, served through the Vite `/media` proxy (natural size checked) → preview opens and closes with Escape → photo removed again |
 | `mobile.spec.ts` | iPhone 13 viewport: the nav is a full-width bar pinned to the bottom; Search/Notifications work; the compose button focuses the textarea; **no horizontal scroll** |
 
 `global-setup.ts` migrates the `flock_e2e` database and runs `seed --reset` before every run, so each run starts from the same data. The servers run on ports 8001/5174, so they never collide with a dev stack on 8000/5173.

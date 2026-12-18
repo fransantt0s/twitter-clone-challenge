@@ -398,3 +398,10 @@ Sections 1–16 are kept as approved, as the record of what was decided up front
 - E2E tests run on their own ports (8001/5174) against `flock_e2e`, which is re-seeded every run. The notifications test arranges its own unread mention through the API, so it doesn't depend on test order (`7c6dfc3`).
 - [`docs/testing.md`](../../testing.md) maps every test file to what it covers and traces acceptance criteria to tests (`612de72`).
 - References to the company that issued the challenge were removed from the current docs at the author's request (`066c595`).
+
+### Added after delivery: profile photos ([spec 09](../../specs/09-avatars.md))
+| Approved | As built | Why | Commits |
+|---|---|---|---|
+| Avatar is a generated placeholder; avatar uploads were a non-goal (§2) | **Profile photo upload**, stored as 96 px + 800 px square JPEGs, plus a Twitter-style **full-size preview**. Initials remain the fallback | The author asked for it after trying the app. Two renditions keep feeds light while the preview stays sharp | backend `fbcdecb`, frontend `fb80393` |
+| — | Local-disk media through Django storage (`/media/`, a Docker volume), with `django-storages` documented for production | Zero-setup Runbook: no cloud account or credentials needed | same |
+| — | Tests run with Node's `FormData`/`File`/`Blob` | jsdom's classes can't be serialized by Node's fetch, so multipart uploads never reached MSW | `b3c9995` |

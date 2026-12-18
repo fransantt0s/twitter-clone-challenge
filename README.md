@@ -6,7 +6,7 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 **Django + Django REST Framework + PostgreSQL** on the backend, **React + TypeScript + Vite** on the frontend.
 
 **Features**
-- **Accounts:** register, log in and log out with a custom session-cookie auth; profile with a unique username, bio and avatar placeholder.
+- **Accounts:** register, log in and log out with a custom session-cookie auth; profile with a unique username, bio, and a **profile photo** you can upload (initials placeholder until you do). Tap a profile photo to see it full size.
 - **Tweets:** post (280 characters, emoji-aware), delete your own, and a home timeline of people you follow with infinite scroll.
 - **Social:** follow/unfollow, like/unlike with live counters, followers and following lists.
 - **Search:** find users by name or username, plus "Who to follow" suggestions.
@@ -14,7 +14,7 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 - **Bonus, notifications:** follow, like and @mention events, with an unread badge.
 - **Bonus, Docker Compose:** the whole stack comes up with one command.
 
-**Tests:** 158 backend tests (98.7% coverage, CI fails below 85%), 81 frontend integration tests (96.8% line coverage) and 9 Playwright end-to-end tests (desktop and mobile).
+**Tests:** 174 backend tests (98.8% coverage, CI fails below 85%), 92 frontend integration tests (96.9% line coverage) and 10 Playwright end-to-end tests (desktop and mobile).
 
 ---
 
@@ -145,6 +145,7 @@ All variables are listed in [`.env.example`](.env.example). Docker Compose sets 
 | `DATABASE_URL` | PostgreSQL URL for the app database. | `postgres://flock:flock@localhost:5432/flock` |
 | `CSRF_TRUSTED_ORIGINS` | Origins allowed to make CSRF-protected requests (the frontend). | `http://localhost:5173` |
 | `AUTH_THROTTLE_RATE` | Max login/register attempts per client (DRF rate syntax). | `10/min` |
+| `MEDIA_ROOT` | *(optional)* Directory for uploaded profile photos. Defaults to `backend/media/` (in Docker, a named volume). | `/var/flock/media` |
 | `VITE_API_PROXY_TARGET` | Where the Vite dev server proxies `/api`. | `http://localhost:8000` |
 | `E2E_DATABASE_URL` | Database the Playwright suite wipes and re-seeds on every run. | `postgres://flock:flock@localhost:5432/flock_e2e` |
 
@@ -249,6 +250,16 @@ The brief calls this "intentionally ambiguous". What we decided, and why (full r
 | End-to-end | Playwright (real Django + Vite + PostgreSQL) | Register → logout → login; post; follow from search → tweets on home; like; notifications badge; **phone viewport** navigation |
 
 The phone-viewport Playwright test caught a real bug that jsdom couldn't see: the bottom navigation was hidden on phones. It was fixed in its own commit.
+
+### Profile photos
+
+- **Upload:** `PUT /api/auth/me/avatar/` (multipart). Pillow decodes the actual bytes, so the extension isn't trusted: only JPEG, PNG and WebP up to 2 MB are accepted.
+- **Processing:** EXIF orientation is applied, transparency flattened, and the image center-cropped to a square. It's stored as **two JPEG renditions**:
+  - 96 px for feeds, lists and menus, a few KB;
+  - 800 px for the profile header and the full-size preview, sharp on high-DPI screens.
+- **Payloads:** every user payload carries `avatar_url` and `avatar_large_url`, read from the same row, so there are no extra queries.
+- **Storage:** files go to local disk through Django's storage API, served at `/media/` (the Vite proxy forwards it like `/api`; Docker keeps them in a named volume). No cloud account is needed, so the Runbook stays zero-setup. **In production** you'd point the default storage at S3 or compatible object storage with `django-storages`. That's a settings change, not a code change.
+- **Cleanup:** old files are deleted only after the database commit, so a failed request never loses the current photo.
 
 ### Known trade-offs and limitations
 
