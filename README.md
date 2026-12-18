@@ -7,7 +7,7 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 
 **Features**
 - **Accounts:** register, log in and log out with a custom session-cookie auth; profile with a unique username, bio, and a **profile photo** you can upload (initials placeholder until you do). Tap a profile photo to see it full size.
-- **Tweets:** post (280 characters, emoji-aware), delete your own, and a home timeline of people you follow with infinite scroll.
+- **Tweets:** post (280 characters, emoji-aware) with **@mention autocomplete**, delete your own, and a home timeline of people you follow with infinite scroll.
 - **Social:** follow/unfollow, like/unlike with live counters, followers and following lists, and private **bookmarks** (save tweets for later).
 - **Search:** find **people** by name or username, and **tweets** by their words (PostgreSQL full-text search: phrases, `OR`, `-exclude`), plus "Who to follow" suggestions.
 - **Responsive:** mobile-first layout (bottom tab bar on phones → icon rail on tablets → full sidebar on desktop).
@@ -16,7 +16,7 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 - **Bonus, Docker Compose:** the whole stack comes up with one command.
 - **Bonus, image uploads:** attach an image to a tweet (or post just an image); tap it to see it full size.
 
-**Tests:** 220 backend tests (98.6% coverage, CI fails below 85%), 123 frontend integration tests (97.1% line coverage) and 16 Playwright end-to-end tests (desktop and mobile).
+**Tests:** 220 backend tests (98.6% coverage, CI fails below 85%), 143 frontend integration tests (97.2% line coverage) and 17 Playwright end-to-end tests (desktop and mobile).
 
 ---
 
@@ -252,6 +252,12 @@ The brief calls this "intentionally ambiguous". What we decided, and why (full r
 | End-to-end | Playwright (real Django + Vite + PostgreSQL) | Register → logout → login; post; follow from search → tweets on home; like; notifications badge; **phone viewport** navigation |
 
 The phone-viewport Playwright test caught a real bug that jsdom couldn't see: the bottom navigation was hidden on phones. It was fixed in its own commit.
+
+### @mention autocomplete
+
+- **Suggestions:** typing `@partial` in the composer opens a list of up to 5 matching users, using the existing user search with username prefixes first. It's debounced (150 ms), and results for an older term never replace newer ones.
+- **Same rule as the backend:** the trigger uses the backend mention parser's boundary rule, so `a@b.com` never opens it, and what you pick is exactly what will notify.
+- **Accessible:** it follows the ARIA **combobox** pattern (`aria-expanded`, `aria-activedescendant`, `role="listbox"`/`option`). ↑/↓ move, Enter/Tab pick, Escape closes, and a click picks too.
 
 ### Tweet search
 

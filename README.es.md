@@ -7,7 +7,7 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 
 **Funcionalidades**
 - **Cuentas:** registro, login y logout con autenticación propia por cookie de sesión; perfil con username único, bio y una **foto de perfil** que podés subir (hasta entonces se muestran las iniciales). Tocando una foto de perfil se ve en tamaño completo.
-- **Tweets:** publicar (280 caracteres, contando bien los emoji), borrar los propios y un timeline de la gente que seguís con scroll infinito.
+- **Tweets:** publicar (280 caracteres, contando bien los emoji) con **autocompletado de @menciones**, borrar los propios y un timeline de la gente que seguís con scroll infinito.
 - **Social:** seguir/dejar de seguir, like/unlike con contador en vivo, listas de seguidores y seguidos, y **guardados** privados (bookmarks, para leer después).
 - **Búsqueda:** **personas** por nombre o username, y **tweets** por sus palabras (búsqueda de texto completo de PostgreSQL: frases, `OR`, `-excluir`), más sugerencias de "a quién seguir".
 - **Responsive:** mobile-first (barra inferior en celular → barra de íconos en tablet → barra lateral completa en desktop).
@@ -16,7 +16,7 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 - **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
 - **Bonus, subida de imágenes:** adjuntá una imagen a un tweet (o publicá solo una imagen); tocándola se ve en tamaño completo.
 
-**Tests:** 220 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 123 tests de integración de frontend (97,1% de líneas) y 16 tests end-to-end con Playwright (desktop y celular).
+**Tests:** 220 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 143 tests de integración de frontend (97,2% de líneas) y 17 tests end-to-end con Playwright (desktop y celular).
 
 ---
 
@@ -252,6 +252,12 @@ El enunciado lo deja "intencionalmente ambiguo". Qué decidimos y por qué (el d
 | End-to-end | Playwright (Django + Vite + PostgreSQL reales) | Registro → logout → login; publicar; seguir desde la búsqueda → tweets en el home; like; contador de notificaciones; navegación en **tamaño celular** |
 
 El test de Playwright en tamaño celular encontró un bug real que jsdom no podía ver: la navegación inferior estaba oculta en celulares. Se arregló en su propio commit.
+
+### Autocompletado de @menciones
+
+- **Sugerencias:** al escribir `@algo` en el compositor se abre una lista con hasta 5 usuarios que coinciden, usando la búsqueda de usuarios existente, con los que empiezan con lo escrito primero. Espera 150 ms entre teclas y nunca muestra resultados de un término viejo.
+- **La misma regla que el backend:** el disparador usa la regla de límites del parser de menciones del backend, así `a@b.com` nunca la abre, y lo que elegís es exactamente lo que va a notificar.
+- **Accesible:** sigue el patrón **combobox** de ARIA (`aria-expanded`, `aria-activedescendant`, `role="listbox"`/`option`). ↑/↓ para moverse, Enter/Tab para elegir, Escape para cerrar; también se elige con un click.
 
 ### Búsqueda de tweets
 

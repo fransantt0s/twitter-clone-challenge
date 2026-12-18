@@ -434,3 +434,9 @@ Sections 1–16 are kept as approved, as the record of what was decided up front
 | Approved | As built | Why | Commits |
 |---|---|---|---|
 | Search = users only (§7, spec 06) | Search page with **People / Tweets** tabs; tweets matched by **PostgreSQL full-text search** (`simple` config, web-search syntax) over a **GIN index**, with a query-plan test | Author's request. Full text instead of `ILIKE` gives whole-word matching, phrases and exclusion, and is indexable | `feat(tweets): add full-text tweet search…`, `feat(frontend): search tweets from a Tweets tab…` |
+
+### Added after delivery: @mention autocomplete ([spec 14](../../specs/14-mention-autocomplete.md))
+| Approved | As built | Why | Commits |
+|---|---|---|---|
+| Mentions typed by hand | **Autocomplete in the composer** (ARIA combobox, up to 5 users from the existing user search, keyboard and pointer), no backend change | Author's request, modelled on X. It reuses the backend's mention boundary rule so what you pick is what notifies | `feat(frontend): autocomplete @mentions in the composer` |
+| Composer is a plain `textbox` | The composer has `role="combobox"`; tests query it by that role | The correct accessible contract for a text field with a suggestion list | same |
