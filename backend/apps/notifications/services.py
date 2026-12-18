@@ -28,7 +28,9 @@ def unread_count(user: User) -> int:
     return Notification.objects.filter(recipient=user, read_at__isnull=True).count()
 
 
-def mark_all_read(user: User) -> int:
-    return Notification.objects.filter(recipient=user, read_at__isnull=True).update(
-        read_at=timezone.now()
-    )
+def mark_all_read(user: User, up_to_id: int | None = None) -> int:
+    """Mark unread notifications as read; with `up_to_id`, only those the client has seen."""
+    unread = Notification.objects.filter(recipient=user, read_at__isnull=True)
+    if up_to_id is not None:
+        unread = unread.filter(id__lte=up_to_id)
+    return unread.update(read_at=timezone.now())

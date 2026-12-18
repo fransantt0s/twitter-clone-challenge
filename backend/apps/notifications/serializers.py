@@ -11,6 +11,10 @@ class NotificationTweetSerializer(serializers.ModelSerializer):
         fields = ("id", "text")
 
 
+class MarkReadSerializer(serializers.Serializer):
+    up_to_id = serializers.IntegerField(required=False, min_value=1)
+
+
 class NotificationSerializer(serializers.ModelSerializer):
     actor = UserSummarySerializer(read_only=True)
     tweet = NotificationTweetSerializer(read_only=True)

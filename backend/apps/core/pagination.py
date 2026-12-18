@@ -8,10 +8,12 @@ class StandardPagination(PageNumberPagination):
 
 
 class TimelineCursorPagination(CursorPagination):
-    """Cursor pagination for feeds: stable while new tweets are being inserted at the top.
+    """Cursor pagination for newest-first feeds (timelines, notifications).
 
-    `-id` breaks ties between tweets created in the same instant so pages never
-    overlap or skip rows.
+    The cursor encodes a position on `created_at`, so rows inserted at the top while the
+    client scrolls don't shift later pages (offset pagination would repeat rows). DRF
+    disambiguates rows sharing the same `created_at` with an offset inside the cursor;
+    `-id` keeps the order of such ties deterministic.
     """
 
     page_size = 20
