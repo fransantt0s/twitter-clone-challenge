@@ -1,6 +1,6 @@
 import pytest
 from django.contrib.auth import authenticate
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db.models import F
 
 from apps.accounts.models import User
@@ -68,3 +68,40 @@ def test_seed_reset_keeps_superusers(seeded):
     call_command("seed", "--reset")
 
     assert User.objects.filter(username="root").exists()
+
+
+def test_seed_reports_taken_usernames_instead_of_crashing():
+    User.objects.create_user("someone@example.com", "ana", "Not the seed Ana", "pw-12345678")
+
+    with pytest.raises(CommandError, match="ana"):
+        call_command("seed")
+
+    assert User.objects.count() == 1  # nothing half-created
+
+
+def test_seed_reset_is_atomic_with_reseeding(seeded, monkeypatch):
+    from apps.core.management.commands import seed as seed_module
+
+    users_before = User.objects.count()
+
+    def explode(self, rng):
+        raise RuntimeError("seeding failed half-way")
+
+    monkeypatch.setattr(seed_module.Command, "_seed", explode)
+    with pytest.raises(RuntimeError):
+        call_command("seed", "--reset")
+
+    assert User.objects.count() == users_before  # the reset was rolled back
+
+
+def test_seed_notifications_are_backdated_with_their_events(seeded):
+    from django.utils import timezone
+
+    from apps.notifications.models import Notification
+
+    now = timezone.now()
+    timestamps = list(Notification.objects.values_list("created_at", flat=True))
+    assert (max(timestamps) - min(timestamps)).days >= 7
+    assert all(ts <= now for ts in timestamps)
+    for notification in Notification.objects.exclude(tweet=None).select_related("tweet"):
+        assert notification.created_at >= notification.tweet.created_at
