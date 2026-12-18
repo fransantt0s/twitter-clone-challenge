@@ -42,3 +42,12 @@ Notification = {id, verb, actor: {username, display_name}, tweet: {id, text} | n
 - [ ] Like, unlike, like → exactly one notification.
 - [ ] `@ana @ANA @ghost` in a tweet notifies `ana` once and ignores `ghost`.
 - [ ] Mark-read sets the unread count to 0. Users only ever see their own notifications.
+
+## UI
+- **Badge:** the Notifications nav item shows the unread count (hidden at 0, `9+` above 9). It's fetched with `useQuery` and `refetchInterval: 30_000`, only while authenticated.
+- **Page** (`/notifications`): newest first. Each row has an icon by verb (person, heart, @), the actor's avatar and name (linking to their profile) and the copy:
+  - follow → "{name} followed you"
+  - like → "{name} liked your tweet", plus the tweet excerpt
+  - mention → "{name} mentioned you", plus the tweet excerpt
+- Unread rows are highlighted. Once the first page loads, the client calls `mark-read` and sets the cached badge count to 0, but rows keep their highlight for this visit, so you can still see what was new.
+- Empty state: "Nothing to see here yet". "Load more" for older pages.
