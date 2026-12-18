@@ -30,7 +30,7 @@ export function LoginPage() {
     <AuthCard title="Log in">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {errors.detail && (
-          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-sm text-danger">
             {errors.detail}
           </p>
         )}
@@ -56,7 +56,7 @@ export function LoginPage() {
           Log in
         </Button>
       </form>
-      <p className="mt-6 text-sm text-slate-600">
+      <p className="mt-6 text-sm text-fg-secondary">
         New here?{' '}
         <Link to="/register" className="font-semibold text-brand-600 hover:underline">
           Create an account

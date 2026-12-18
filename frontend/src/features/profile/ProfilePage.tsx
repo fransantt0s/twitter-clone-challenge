@@ -39,7 +39,7 @@ export function ProfilePage() {
           <p className="text-xl font-bold">
             {missing ? "This account doesn't exist" : "Couldn't load this profile."}
           </p>
-          {missing && <p className="mt-1 text-slate-600">Try searching for another.</p>}
+          {missing && <p className="mt-1 text-fg-secondary">Try searching for another.</p>}
         </div>
       </section>
     )
@@ -49,7 +49,7 @@ export function ProfilePage() {
   return (
     <section>
       <PageHeader title={user.display_name} subtitle={`${user.tweet_count} tweets`} />
-      <div className="border-b border-slate-200 px-4 py-4">
+      <div className="border-b border-line px-4 py-4">
         <div className="flex items-start justify-between gap-3">
           {user.avatar_large_url ? (
             <button
@@ -66,7 +66,7 @@ export function ProfilePage() {
           {user.is_me ? (
             <Link
               to="/settings/profile"
-              className="rounded-full border border-slate-300 px-4 py-1.5 text-sm font-bold hover:bg-slate-100"
+              className="rounded-full border border-line-strong px-4 py-1.5 text-sm font-bold hover:bg-subtle"
             >
               Edit profile
             </Link>
@@ -75,22 +75,21 @@ export function ProfilePage() {
           )}
         </div>
         <h2 className="mt-3 text-xl font-black">{user.display_name}</h2>
-        <p className="text-slate-500">@{user.username}</p>
+        <p className="text-fg-muted">@{user.username}</p>
         {user.bio && <p className="mt-3 whitespace-pre-wrap">{user.bio}</p>}
-        <p className="mt-3 text-sm text-slate-500">{joinedLabel(user.date_joined)}</p>
+        <p className="mt-3 text-sm text-fg-muted">{joinedLabel(user.date_joined)}</p>
         <div className="mt-3 flex gap-5 text-sm">
           <Link to={`/${user.username}/following`} className="hover:underline">
-            <strong>{user.following_count}</strong>{' '}
-            <span className="text-slate-500">Following</span>
+            <strong>{user.following_count}</strong> <span className="text-fg-muted">Following</span>
           </Link>
           <Link to={`/${user.username}/followers`} className="hover:underline">
-            <strong>{user.follower_count}</strong> <span className="text-slate-500">Followers</span>
+            <strong>{user.follower_count}</strong> <span className="text-fg-muted">Followers</span>
           </Link>
         </div>
       </div>
       <TweetList
         feed={feed}
-        empty={<p className="px-6 py-12 text-center text-slate-600">No tweets yet.</p>}
+        empty={<p className="px-6 py-12 text-center text-fg-secondary">No tweets yet.</p>}
       />
       {previewOpen && user.avatar_large_url && (
         <PhotoPreview src={user.avatar_large_url} label="Profile photo" onClose={closePreview} />

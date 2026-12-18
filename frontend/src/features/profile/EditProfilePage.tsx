@@ -39,7 +39,7 @@ export function EditProfilePage() {
     <section>
       <PageHeader title="Edit profile" />
       {user && (
-        <div className="border-b border-slate-200 p-4">
+        <div className="border-b border-line p-4">
           <AvatarEditor me={user} />
         </div>
       )}
@@ -53,10 +53,10 @@ export function EditProfilePage() {
         />
         <div className="flex flex-col gap-1">
           <div className="flex justify-between">
-            <label htmlFor={bioId} className="text-sm font-medium text-slate-700">
+            <label htmlFor={bioId} className="text-sm font-medium text-fg-secondary">
               Bio
             </label>
-            <span className="text-sm tabular-nums text-slate-500">
+            <span className="text-sm tabular-nums text-fg-muted">
               {BIO_MAX_LENGTH - bio.length}
             </span>
           </div>
@@ -66,12 +66,12 @@ export function EditProfilePage() {
             value={bio}
             aria-invalid={Boolean(errors.bio)}
             onChange={(e) => setBio(e.target.value)}
-            className="resize-none rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 aria-[invalid=true]:border-red-500"
+            className="resize-none rounded-lg border border-line-strong bg-surface px-3 py-2 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 aria-[invalid=true]:border-red-500"
           />
-          {errors.bio && <p className="text-sm text-red-600">{errors.bio}</p>}
+          {errors.bio && <p className="text-sm text-danger">{errors.bio}</p>}
         </div>
         {errors.detail && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger">
             {errors.detail}
           </p>
         )}

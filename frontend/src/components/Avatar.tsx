@@ -26,7 +26,7 @@ export function Avatar({ user, size = 'md' }: { user: UserSummary; size?: Size }
         alt=""
         loading="lazy"
         onError={() => setFailedSrc(src)}
-        className={`${base} bg-slate-200 object-cover`}
+        className={`${base} bg-subtle object-cover`}
       />
     )
   }

@@ -37,8 +37,8 @@ export function FollowButton({ username, isFollowing }: FollowButtonProps) {
       onClick={() => toggle.mutate(!following)}
       className={`group shrink-0 rounded-full px-4 py-1.5 text-sm font-bold transition-colors disabled:opacity-60 ${
         following
-          ? 'border border-slate-300 bg-white text-slate-900 hover:border-red-300 hover:bg-red-50 hover:text-red-600'
-          : 'bg-slate-900 text-white hover:bg-slate-700'
+          ? 'border border-line-strong bg-surface text-fg hover:border-red-500/50 hover:bg-red-500/10 hover:text-danger'
+          : 'bg-fg text-surface hover:bg-fg/80'
       }`}
     >
       {following ? 'Following' : 'Follow'}

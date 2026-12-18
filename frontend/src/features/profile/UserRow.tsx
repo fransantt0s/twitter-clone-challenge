@@ -10,7 +10,7 @@ export function UserRow({ user, compact = false }: { user: UserListItem; compact
   const isMe = me?.username === user.username
 
   return (
-    <li className="flex items-start gap-3 px-4 py-3 hover:bg-slate-50">
+    <li className="flex items-start gap-3 px-4 py-3 hover:bg-muted">
       <Link to={`/${user.username}`} tabIndex={-1}>
         <Avatar user={user} />
       </Link>
@@ -18,7 +18,7 @@ export function UserRow({ user, compact = false }: { user: UserListItem; compact
         <Link to={`/${user.username}`} className="block truncate font-bold hover:underline">
           {user.display_name}
         </Link>
-        <p className="truncate text-sm text-slate-500">@{user.username}</p>
+        <p className="truncate text-sm text-fg-muted">@{user.username}</p>
         {!compact && user.bio && <p className="mt-1 text-sm">{user.bio}</p>}
       </div>
       {!isMe && <FollowButton username={user.username} isFollowing={user.is_following} />}

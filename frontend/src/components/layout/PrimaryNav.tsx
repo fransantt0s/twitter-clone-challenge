@@ -34,8 +34,8 @@ function NavItem({
       end={end}
       aria-label={accessibleName}
       className={({ isActive }) =>
-        `relative flex flex-1 items-center justify-center gap-4 rounded-full p-3 transition-colors hover:bg-slate-100 sm:flex-none lg:justify-start lg:px-4 ${
-          isActive ? 'font-bold text-slate-900' : 'text-slate-600'
+        `relative flex flex-1 items-center justify-center gap-4 rounded-full p-3 transition-colors hover:bg-subtle sm:flex-none lg:justify-start lg:px-4 ${
+          isActive ? 'font-bold text-fg' : 'text-fg-secondary'
         } ${className}`
       }
     >
@@ -60,7 +60,7 @@ export function PrimaryNav({ username, unreadCount }: PrimaryNavProps) {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-slate-200 bg-white/95 backdrop-blur sm:sticky sm:top-0 sm:h-screen sm:flex-col sm:gap-1 sm:border-t-0 sm:bg-transparent sm:backdrop-blur-none sm:px-2 sm:pt-16"
+      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface/95 backdrop-blur sm:sticky sm:top-0 sm:h-screen sm:flex-col sm:gap-1 sm:border-t-0 sm:bg-transparent sm:backdrop-blur-none sm:px-2 sm:pt-16"
     >
       <NavItem to="/" end label="Home" icon={<HomeIcon />} />
       <NavItem to="/search" label="Search" icon={<SearchIcon />} />

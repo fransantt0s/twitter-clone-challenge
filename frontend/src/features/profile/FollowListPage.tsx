@@ -25,8 +25,8 @@ export function FollowListPage({ kind }: { kind: 'followers' | 'following' }) {
       to={to}
       replace
       className={({ isActive }) =>
-        `flex-1 py-3 text-center text-sm font-semibold hover:bg-slate-50 ${
-          isActive ? 'border-b-4 border-brand-500 text-slate-900' : 'text-slate-500'
+        `flex-1 py-3 text-center text-sm font-semibold hover:bg-muted ${
+          isActive ? 'border-b-4 border-brand-500 text-fg' : 'text-fg-muted'
         }`
       }
     >
@@ -39,14 +39,16 @@ export function FollowListPage({ kind }: { kind: 'followers' | 'following' }) {
   return (
     <section>
       <PageHeader title={`@${username}`} />
-      <nav aria-label="Follow lists" className="flex border-b border-slate-200">
+      <nav aria-label="Follow lists" className="flex border-b border-line">
         {tab(`/${username}/followers`, 'Followers')}
         {tab(`/${username}/following`, 'Following')}
       </nav>
       {list.isPending && <Spinner />}
-      {list.isError && <p className="p-6 text-center text-slate-600">Couldn't load this list.</p>}
+      {list.isError && (
+        <p className="p-6 text-center text-fg-secondary">Couldn't load this list.</p>
+      )}
       {list.isSuccess && users.length === 0 && (
-        <p className="px-6 py-12 text-center text-slate-600">
+        <p className="px-6 py-12 text-center text-fg-secondary">
           {kind === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}
         </p>
       )}

@@ -5,6 +5,7 @@ import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 
 import { AuthProvider } from '../features/auth/AuthProvider'
+import { ThemeProvider } from '../features/theme/ThemeProvider'
 import { createQueryClient } from '../lib/queryClient'
 import { AppRoutes } from '../routes'
 
@@ -27,11 +28,13 @@ export function renderWithProviders(
   const queryClient = createTestQueryClient()
   const user = userEvent.setup()
   const result = render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>
-        <AuthProvider>{ui ?? <AppRoutes />}</AuthProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[route]}>
+          <AuthProvider>{ui ?? <AppRoutes />}</AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </ThemeProvider>,
   )
   return { ...result, user, queryClient }
 }

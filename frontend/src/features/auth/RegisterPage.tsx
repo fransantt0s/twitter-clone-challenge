@@ -35,7 +35,7 @@ export function RegisterPage() {
     <AuthCard title="Create your account">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         {errors.detail && (
-          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          <p role="alert" className="rounded-lg bg-red-500/10 p-3 text-sm text-danger">
             {errors.detail}
           </p>
         )}
@@ -79,7 +79,7 @@ export function RegisterPage() {
           Sign up
         </Button>
       </form>
-      <p className="mt-6 text-sm text-slate-600">
+      <p className="mt-6 text-sm text-fg-secondary">
         Already have an account?{' '}
         <Link to="/login" className="font-semibold text-brand-600 hover:underline">
           Log in

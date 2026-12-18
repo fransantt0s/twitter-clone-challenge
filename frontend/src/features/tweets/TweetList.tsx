@@ -31,7 +31,7 @@ export function TweetList({ feed, empty }: TweetListProps) {
   if (feed.isPending) return <Spinner label="Loading tweets" />
   if (feed.isError) {
     return (
-      <div className="flex flex-col items-center gap-3 p-8 text-slate-600">
+      <div className="flex flex-col items-center gap-3 p-8 text-fg-secondary">
         <p>Couldn't load tweets.</p>
         <Button variant="outline" onClick={() => void feed.refetch()}>
           Retry

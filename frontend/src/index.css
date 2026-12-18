@@ -2,6 +2,31 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Theme tokens as "R G B" triplets (see tailwind.config.ts and docs/specs/12-dark-mode.md). */
+:root {
+  --color-surface: 255 255 255;
+  --color-muted: 248 250 252;
+  --color-subtle: 241 245 249;
+  --color-line: 226 232 240;
+  --color-line-strong: 203 213 225;
+  --color-fg: 15 23 42;
+  --color-fg-secondary: 71 85 105;
+  --color-fg-muted: 100 116 139;
+  --color-danger: 220 38 38;
+}
+
+.dark {
+  --color-surface: 15 20 26;
+  --color-muted: 22 28 36;
+  --color-subtle: 30 38 48;
+  --color-line: 47 51 54;
+  --color-line-strong: 62 68 72;
+  --color-fg: 231 233 234;
+  --color-fg-secondary: 178 184 190;
+  --color-fg-muted: 113 118 123;
+  --color-danger: 248 113 113;
+}
+
 body {
-  @apply bg-white text-slate-900 antialiased;
+  @apply bg-surface text-fg antialiased;
 }

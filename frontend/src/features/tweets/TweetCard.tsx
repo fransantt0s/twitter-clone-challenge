@@ -72,7 +72,7 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
   }
 
   return (
-    <article className="flex gap-3 border-b border-slate-200 px-4 py-3 transition-colors hover:bg-slate-50">
+    <article className="flex gap-3 border-b border-line px-4 py-3 transition-colors hover:bg-muted">
       <Link to={profileUrl} tabIndex={-1} className="shrink-0">
         <Avatar user={tweet.author} />
       </Link>
@@ -81,11 +81,11 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
           <Link to={profileUrl} className="truncate font-bold hover:underline">
             {tweet.author.display_name}
           </Link>
-          <span className="truncate text-slate-500">@{tweet.author.username}</span>
-          <span aria-hidden="true" className="text-slate-500">
+          <span className="truncate text-fg-muted">@{tweet.author.username}</span>
+          <span aria-hidden="true" className="text-fg-muted">
             ·
           </span>
-          <time dateTime={tweet.created_at} className="text-slate-500">
+          <time dateTime={tweet.created_at} className="text-fg-muted">
             {relativeTime(tweet.created_at)}
           </time>
         </header>
@@ -99,7 +99,7 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
             type="button"
             aria-label="View image"
             onClick={() => setImageOpen(true)}
-            className="mt-2 block w-full overflow-hidden rounded-2xl border border-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            className="mt-2 block w-full overflow-hidden rounded-2xl border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >
             <img
               src={tweet.image.url}
@@ -107,18 +107,18 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
               width={tweet.image.width}
               height={tweet.image.height}
               loading="lazy"
-              className="h-auto max-h-[32rem] w-full bg-slate-100 object-cover"
+              className="h-auto max-h-[32rem] w-full bg-subtle object-cover"
             />
           </button>
         )}
-        <footer className="mt-2 flex items-center gap-6 text-sm text-slate-500">
+        <footer className="mt-2 flex items-center gap-6 text-sm text-fg-muted">
           <button
             type="button"
             aria-label={tweet.liked_by_me ? 'Unlike' : 'Like'}
             aria-pressed={tweet.liked_by_me}
             disabled={like.isPending}
             onClick={() => like.mutate(tweet.liked_by_me)}
-            className={`-ml-2 flex items-center gap-1 rounded-full p-2 transition-colors hover:bg-rose-50 hover:text-rose-600 ${
+            className={`-ml-2 flex items-center gap-1 rounded-full p-2 transition-colors hover:bg-rose-500/10 hover:text-rose-600 ${
               tweet.liked_by_me ? 'text-rose-600' : ''
             }`}
           >
@@ -131,7 +131,7 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
             aria-pressed={tweet.bookmarked_by_me}
             disabled={bookmark.isPending}
             onClick={() => bookmark.mutate(tweet.bookmarked_by_me)}
-            className={`rounded-full p-2 transition-colors hover:bg-brand-50 hover:text-brand-600 ${
+            className={`rounded-full p-2 transition-colors hover:bg-brand-500/10 hover:text-brand-600 ${
               tweet.bookmarked_by_me ? 'text-brand-600' : ''
             }`}
           >
@@ -143,7 +143,7 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
               aria-label="Delete tweet"
               disabled={remove.isPending}
               onClick={handleDelete}
-              className="rounded-full p-2 transition-colors hover:bg-red-50 hover:text-red-600"
+              className="rounded-full p-2 transition-colors hover:bg-red-500/10 hover:text-danger"
             >
               <TrashIcon />
             </button>

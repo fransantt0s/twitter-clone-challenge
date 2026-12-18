@@ -15,7 +15,7 @@ export function BookmarksPage() {
         empty={
           <div className="px-6 py-12 text-center">
             <p className="text-xl font-bold">You haven't saved any tweets yet</p>
-            <p className="mt-1 text-slate-600">
+            <p className="mt-1 text-fg-secondary">
               Tap the bookmark icon on a tweet to read it later.
             </p>
           </div>

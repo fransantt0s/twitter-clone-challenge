@@ -53,11 +53,11 @@ export function AvatarEditor({ me }: { me: Me }) {
         <Avatar user={shown} size="lg" />
       </div>
       <div className="flex flex-col items-start gap-2">
-        {!me.avatar_url && !localPreview && <p className="text-sm text-slate-500">No photo yet</p>}
+        {!me.avatar_url && !localPreview && <p className="text-sm text-fg-muted">No photo yet</p>}
         <div className="flex flex-wrap gap-2">
           <label
             htmlFor={inputId}
-            className="cursor-pointer rounded-full border border-slate-300 px-4 py-1.5 text-sm font-semibold hover:bg-slate-100 focus-within:outline focus-within:outline-2 focus-within:outline-brand-500"
+            className="cursor-pointer rounded-full border border-line-strong px-4 py-1.5 text-sm font-semibold hover:bg-subtle focus-within:outline focus-within:outline-2 focus-within:outline-brand-500"
           >
             Change photo
             <input
@@ -75,9 +75,9 @@ export function AvatarEditor({ me }: { me: Me }) {
             </Button>
           )}
         </div>
-        <p className="text-xs text-slate-500">JPEG, PNG or WebP, up to 2 MB.</p>
+        <p className="text-xs text-fg-muted">JPEG, PNG or WebP, up to 2 MB.</p>
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger">
             {Object.values(fieldErrors(error))[0]}
           </p>
         )}

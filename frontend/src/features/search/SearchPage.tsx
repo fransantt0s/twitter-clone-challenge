@@ -48,7 +48,7 @@ export function SearchPage() {
   return (
     <section>
       <PageHeader title="Search" />
-      <div className="border-b border-slate-200 p-4">
+      <div className="border-b border-line p-4">
         <input
           type="search"
           aria-label="Search users"
@@ -56,18 +56,20 @@ export function SearchPage() {
           maxLength={50}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          className="w-full rounded-full bg-slate-100 px-4 py-2.5 outline-none focus:bg-white focus:ring-2 focus:ring-brand-500"
+          className="w-full rounded-full bg-subtle px-4 py-2.5 outline-none focus:bg-surface focus:ring-2 focus:ring-brand-500"
         />
       </div>
       {!q && (
-        <p className="px-6 py-12 text-center text-slate-600">Search people by name or @username</p>
+        <p className="px-6 py-12 text-center text-fg-secondary">
+          Search people by name or @username
+        </p>
       )}
       {q && results.isPending && <Spinner label="Searching" />}
       {q && results.isError && (
-        <p className="p-6 text-center text-slate-600">Search failed. Try again.</p>
+        <p className="p-6 text-center text-fg-secondary">Search failed. Try again.</p>
       )}
       {q && results.isSuccess && users.length === 0 && (
-        <p className="px-6 py-12 text-center text-slate-600">No users found for “{q}”</p>
+        <p className="px-6 py-12 text-center text-fg-secondary">No users found for “{q}”</p>
       )}
       <ul>
         {users.map((user) => (

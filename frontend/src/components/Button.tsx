@@ -4,8 +4,8 @@ type Variant = 'primary' | 'outline' | 'ghost'
 
 const variants: Record<Variant, string> = {
   primary: 'bg-brand-500 text-white hover:bg-brand-600 disabled:bg-brand-500/50',
-  outline: 'border border-slate-300 text-slate-900 hover:bg-slate-100 disabled:opacity-50',
-  ghost: 'text-slate-600 hover:bg-slate-100 disabled:opacity-50',
+  outline: 'border border-line-strong text-fg hover:bg-subtle disabled:opacity-50',
+  ghost: 'text-fg-secondary hover:bg-subtle disabled:opacity-50',
 }
 
 export function Button({

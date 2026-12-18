@@ -59,7 +59,7 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
   if (!user) return null
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-3 border-b border-slate-200 px-4 py-3">
+    <form onSubmit={handleSubmit} className="flex gap-3 border-b border-line px-4 py-3">
       <Avatar user={user} />
       <div className="min-w-0 flex-1">
         <label htmlFor={textareaId} className="sr-only">
@@ -73,10 +73,10 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
           placeholder="What's happening?"
           value={text}
           onChange={(event) => setText(event.target.value)}
-          className="w-full resize-none border-0 bg-transparent py-2 text-lg outline-none placeholder:text-slate-500"
+          className="w-full resize-none border-0 bg-transparent py-2 text-lg outline-none placeholder:text-fg-muted"
         />
         {error && (
-          <p role="alert" className="mb-2 text-sm text-red-600">
+          <p role="alert" className="mb-2 text-sm text-danger">
             {error}
           </p>
         )}
@@ -85,7 +85,7 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
             <img
               src={imagePreview}
               alt="Selected image"
-              className="max-h-80 w-full rounded-2xl border border-slate-200 object-cover"
+              className="max-h-80 w-full rounded-2xl border border-line object-cover"
             />
             <button
               type="button"
@@ -97,11 +97,11 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
             </button>
           </div>
         )}
-        <div className="flex items-center gap-3 border-t border-slate-100 pt-2">
+        <div className="flex items-center gap-3 border-t border-line pt-2">
           <label
             htmlFor={imageInputId}
             title="Add image"
-            className="-ml-2 cursor-pointer rounded-full p-2 text-brand-500 hover:bg-brand-50 focus-within:outline focus-within:outline-2 focus-within:outline-brand-500"
+            className="-ml-2 cursor-pointer rounded-full p-2 text-brand-500 hover:bg-brand-500/10 focus-within:outline focus-within:outline-2 focus-within:outline-brand-500"
           >
             <ImageIcon />
             <span className="sr-only">Add image</span>
@@ -117,7 +117,7 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
           <span className="flex-1" />
           <span
             aria-live="polite"
-            className={`text-sm tabular-nums ${remaining < 0 ? 'font-bold text-red-600' : remaining <= 20 ? 'text-amber-600' : 'text-slate-500'}`}
+            className={`text-sm tabular-nums ${remaining < 0 ? 'font-bold text-danger' : remaining <= 20 ? 'text-amber-600' : 'text-fg-muted'}`}
           >
             {remaining}
           </span>

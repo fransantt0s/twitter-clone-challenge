@@ -20,7 +20,7 @@ export function HomePage() {
         empty={
           <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
             <p className="text-xl font-bold">Your timeline is empty</p>
-            <p className="text-slate-600">Follow people to see their tweets here.</p>
+            <p className="text-fg-secondary">Follow people to see their tweets here.</p>
             <Link to="/search" className="font-semibold text-brand-600 hover:underline">
               Find people to follow
             </Link>

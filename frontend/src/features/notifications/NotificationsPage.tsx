@@ -31,7 +31,7 @@ function NotificationRow({ notification }: { notification: Notification }) {
   return (
     <li
       data-unread={!notification.read}
-      className="flex gap-3 border-b border-slate-200 px-4 py-3 data-[unread=true]:bg-brand-50"
+      className="flex gap-3 border-b border-line px-4 py-3 data-[unread=true]:bg-brand-500/10"
     >
       <span className="mt-1 shrink-0">{icons[verb]}</span>
       <div className="min-w-0 flex-1">
@@ -41,9 +41,9 @@ function NotificationRow({ notification }: { notification: Notification }) {
             {actor.display_name}
           </Link>{' '}
           {copy[verb]}
-          <span className="text-slate-500"> · {relativeTime(notification.created_at)}</span>
+          <span className="text-fg-muted"> · {relativeTime(notification.created_at)}</span>
         </p>
-        {tweet && <p className="mt-1 line-clamp-3 text-slate-600">{tweet.text}</p>}
+        {tweet && <p className="mt-1 line-clamp-3 text-fg-secondary">{tweet.text}</p>}
       </div>
     </li>
   )
@@ -81,12 +81,12 @@ export function NotificationsPage() {
       <PageHeader title="Notifications" />
       {list.isPending && <Spinner label="Loading notifications" />}
       {list.isError && (
-        <p className="p-6 text-center text-slate-600">Couldn't load notifications.</p>
+        <p className="p-6 text-center text-fg-secondary">Couldn't load notifications.</p>
       )}
       {list.isSuccess && notifications.length === 0 && (
         <div className="px-6 py-12 text-center">
           <p className="text-xl font-bold">Nothing to see here yet</p>
-          <p className="mt-1 text-slate-600">Follows, likes and mentions will show up here.</p>
+          <p className="mt-1 text-fg-secondary">Follows, likes and mentions will show up here.</p>
         </div>
       )}
       <ul>

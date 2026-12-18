@@ -9,11 +9,7 @@ export function WhoToFollow() {
   if (!data || data.length === 0) return null
 
   return (
-    <section
-      aria-label="Who to follow"
-      role="complementary"
-      className="rounded-2xl bg-slate-50 py-3"
-    >
+    <section aria-label="Who to follow" role="complementary" className="rounded-2xl bg-muted py-3">
       <h2 className="px-4 pb-2 text-xl font-bold">Who to follow</h2>
       <ul>
         {data.map((user) => (
