@@ -526,3 +526,14 @@ Each frontend task starts by appending a `## UI` section to the matching `docs/s
 
 ### Task 26: Docker, E2E, docs
 Media volume in Compose, `media/` git-ignored, Playwright test uploads a real PNG and opens the preview, README + design §17 + testing.md updated.
+
+## Addendum (post-delivery): tweet images — spec `docs/specs/10-tweet-images.md`
+
+### Task 27: Shared image pipeline (refactor)
+Extract `apps/core/images.py`: `load_image(upload, *, max_bytes, max_label) -> PIL.Image` (size check, decode, format whitelist JPEG/PNG/WEBP, EXIF transpose, flatten to RGB) and `encode_jpeg(image, folder_hint) -> ContentFile`. `apps/accounts/avatars.py` uses it. Existing avatar tests must stay green (behaviour unchanged).
+
+### Task 28: Backend tweet images
+`Tweet.image` (`ImageField(upload_to="tweets/", blank=True)`), `image_width`, `image_height` (nullable). Constraint `text <> '' OR image <> ''` (replaces the text-only check). `apps/tweets/images.py`: `MAX_TWEET_IMAGE_BYTES = 5 MB`, `MAX_TWEET_IMAGE_SIDE = 1600`, `render_tweet_image(upload) -> tuple[ContentFile, int, int]`. `create_tweet(*, author, text, image=None)`; `delete_tweet` removes the file on commit. `TweetSerializer.image -> {url, width, height} | None`; `TweetCreateView` parsers JSON + multipart. Tests per spec acceptance criteria.
+
+### Task 29: Frontend + E2E + docs
+`Tweet.image` type; `createTweet(text, image?)` (FormData when image); ComposeBox add/preview/remove image; TweetCard image + lightbox (`PhotoPreview` gains `shape: 'circle' | 'rect'`). MSW handler accepts multipart. E2E posts a real PNG and opens it. README/testing/design updated.
