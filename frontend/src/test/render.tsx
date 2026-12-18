@@ -4,6 +4,9 @@ import userEvent, { type UserEvent } from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 
+import { AuthProvider } from '../features/auth/AuthProvider'
+import { AppRoutes } from '../routes'
+
 export interface RenderOptions {
   route?: string
 }
@@ -14,16 +17,21 @@ export function createTestQueryClient(): QueryClient {
   })
 }
 
+/** Render `ui` (or the full app routes when `ui` is omitted) with every app provider. */
 export function renderWithProviders(
-  ui: ReactElement,
+  ui?: ReactElement,
   { route = '/' }: RenderOptions = {},
-): RenderResult & { user: UserEvent } {
+): RenderResult & { user: UserEvent; queryClient: QueryClient } {
   const queryClient = createTestQueryClient()
   const user = userEvent.setup()
   const result = render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+      <MemoryRouter initialEntries={[route]}>
+        <AuthProvider>{ui ?? <AppRoutes />}</AuthProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   )
-  return { ...result, user }
+  return { ...result, user, queryClient }
 }
+
+export const renderApp = (route = '/') => renderWithProviders(undefined, { route })
