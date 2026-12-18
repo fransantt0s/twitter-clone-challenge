@@ -23,9 +23,7 @@ test('uploads a profile photo, shows it everywhere and previews it full size', a
   const menuPhoto = page.getByRole('button', { name: 'Account menu' }).locator('img')
   await expect(menuPhoto).toHaveAttribute('src', /^\/media\/avatars\/.+\.jpg$/)
   // It actually loads (non-zero natural size); the 64px fixture is never upscaled.
-  await expect
-    .poll(() => menuPhoto.evaluate((img: HTMLImageElement) => img.naturalWidth))
-    .toBe(64)
+  await expect.poll(() => menuPhoto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(64)
 
   await page.goto('/demo')
   await page.getByRole('button', { name: 'View profile photo' }).click()
