@@ -1,0 +1,31 @@
+from django.shortcuts import get_object_or_404
+from rest_framework import status
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.tweets.models import Tweet
+from apps.tweets.serializers import TweetCreateSerializer, TweetSerializer
+from apps.tweets.services import create_tweet, delete_tweet
+
+
+class TweetCreateView(APIView):
+    def post(self, request: Request) -> Response:
+        serializer = TweetCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        tweet = create_tweet(author=request.user, text=serializer.validated_data["text"])
+        return Response(
+            TweetSerializer(tweet, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class TweetDetailView(APIView):
+    def get(self, request: Request, pk: int) -> Response:
+        tweet = get_object_or_404(Tweet.objects.select_related("author"), pk=pk)
+        return Response(TweetSerializer(tweet, context={"request": request}).data)
+
+    def delete(self, request: Request, pk: int) -> Response:
+        tweet = get_object_or_404(Tweet, pk=pk)
+        delete_tweet(user=request.user, tweet=tweet)
+        return Response(status=status.HTTP_204_NO_CONTENT)
