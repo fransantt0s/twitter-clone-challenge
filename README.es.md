@@ -1,0 +1,288 @@
+# Flock: un clon de Twitter/X
+
+[English](README.md) · **Español**
+
+Flock es un clon full-stack de Twitter/X construido para el challenge técnico de 72 horas de The Flock:
+**Django + Django REST Framework + PostgreSQL** en el backend y **React + TypeScript + Vite** en el frontend.
+
+**Funcionalidades**
+- **Cuentas:** registro, login y logout con autenticación propia por cookie de sesión; perfil con username único, bio y avatar placeholder.
+- **Tweets:** publicar (280 caracteres, contando bien los emoji), borrar los propios y un timeline de la gente que seguís con scroll infinito.
+- **Social:** seguir/dejar de seguir, like/unlike con contador en vivo, listas de seguidores y seguidos.
+- **Búsqueda:** usuarios por nombre o username, más sugerencias de "a quién seguir".
+- **Responsive:** mobile-first (barra inferior en celular → barra de íconos en tablet → barra lateral completa en desktop).
+- **Bonus, notificaciones:** eventos de follow, like y @mención, con contador de no leídas.
+- **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
+
+**Tests:** 147 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 77 tests de integración de frontend (96,6% de líneas) y 9 tests end-to-end con Playwright (desktop y celular).
+
+---
+
+## Runbook
+
+### Prerrequisitos
+
+| Herramienta | Versión | Para qué |
+|---|---|---|
+| Git | cualquiera reciente | clonar |
+| **Docker** + Compose v2 | Docker **25+** (probado con 29.3) | el inicio rápido |
+| Python | **3.12** | setup local / tests fuera de Docker |
+| Node.js | **22 LTS** (también probado con 24) | setup local / tests de frontend |
+| PostgreSQL | **16+** (Docker usa 16; probado localmente con 18) | solo setup local |
+
+### Inicio rápido con Docker (recomendado)
+
+```bash
+git clone https://github.com/<tu-usuario>/<este-repo>.git flock
+cd flock
+docker compose up --build
+```
+
+Abrí **http://localhost:5173** y entrá con `demo@flock.dev` / `password123`.
+
+No hace falta `.env`. En el primer arranque, el contenedor del backend corre solo las migraciones y el seed. El seed es idempotente, así que reiniciar no duplica datos.
+
+> [!IMPORTANT]
+> **Puertos.** El PostgreSQL de Docker se publica en el puerto **5433** de tu máquina, no en el 5432, para no chocar con un PostgreSQL que ya tengas instalado. Dentro de la red de Compose los servicios siguen usando `db:5432`.
+> - Para conectarte desde tu máquina: `psql -h localhost -p 5433 -U flock flock` (contraseña `flock`).
+> - Si cambiás el mapeo a `5432:5432`, primero frená tu PostgreSQL local o el contenedor no va a arrancar ("port is already allocated").
+> - Los puertos **5173** (frontend) y **8000** (API) también tienen que estar libres.
+
+Comandos útiles:
+
+```bash
+docker compose exec backend python manage.py seed --reset   # borra y vuelve a cargar los datos demo
+docker compose exec backend python -m pytest                # tests de backend dentro de Docker
+docker compose down -v                                       # baja todo y borra el volumen de la base
+```
+
+### Setup local (sin Docker)
+
+**1. Base de datos.** Creá el rol y las dos bases (`flock` para la app, `flock_e2e` para los tests end-to-end) con un superusuario de PostgreSQL:
+
+```bash
+psql -U postgres -c "CREATE ROLE flock WITH LOGIN PASSWORD 'flock' CREATEDB;"
+psql -U postgres -c "CREATE DATABASE flock OWNER flock;"
+psql -U postgres -c "CREATE DATABASE flock_e2e OWNER flock;"
+```
+
+`CREATEDB` hace falta porque pytest crea una base temporal `test_flock`.
+
+*¿No tenés PostgreSQL local?* Levantá solo la base de Docker con `docker compose up -d db` y, en `.env`, usá el puerto `5433` en `DATABASE_URL` y `E2E_DATABASE_URL`.
+
+**2. Variables de entorno.** Desde la raíz del repo:
+
+```bash
+cp .env.example .env          # PowerShell: Copy-Item .env.example .env
+```
+
+**3. Backend** (terminal 1):
+
+macOS / Linux:
+```bash
+cd backend
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python manage.py migrate
+python manage.py seed
+python manage.py runserver        # http://localhost:8000
+```
+
+Windows (PowerShell):
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python manage.py migrate
+python manage.py seed
+python manage.py runserver        # http://localhost:8000
+```
+
+**4. Frontend** (terminal 2):
+
+```bash
+cd frontend
+npm ci
+npm run dev                       # http://localhost:5173
+```
+
+Abrí **http://localhost:5173**. Vite hace de proxy de `/api` hacia Django, así que el navegador habla con un único origen.
+
+### Datos de prueba (seed)
+
+```bash
+python manage.py seed            # crea los datos demo; si ya existen, no hace nada (exit 0)
+python manage.py seed --reset    # borra todas las cuentas que no son superusuario y su contenido, y vuelve a cargar
+```
+
+El seed crea 12 usuarios con bios escritas a mano, 122 tweets repartidos en las últimas tres semanas (algunos con @menciones), 69 follows, likes cruzados y las notificaciones que resultan de todo eso. Todo pasa por la misma capa de servicios que usa la app, y el resultado es determinístico (semilla aleatoria fija).
+
+### Correr los tests
+
+| Suite | Comando (desde) | Notas |
+|---|---|---|
+| Backend: unitarios + integración + flujo de auth estilo E2E | `python -m pytest` (`backend/`, con el venv activo) | Muestra cobertura; **falla por debajo de 85%** |
+| Frontend: integración (Vitest + Testing Library + MSW) | `npm test` (`frontend/`) | `npm run coverage` para el reporte de cobertura (mínimo 70%) |
+| Frontend: lint y tipos | `npm run lint && npm run typecheck` (`frontend/`) | |
+| End-to-end (Playwright) | una vez `npx playwright install chromium`, después `npm run e2e` (`frontend/`) | Necesita el venv del backend y la base `flock_e2e`. Levanta sus propios servidores en los puertos 8001/5174, y migra y vuelve a cargar `flock_e2e` |
+| Backend dentro de Docker | `docker compose exec backend python -m pytest` | |
+
+El CI (GitHub Actions) corre todo en cada push: ruff, pytest con el mínimo de cobertura, eslint, tsc, Vitest con cobertura y Playwright.
+
+### Variables de entorno
+
+Todas están en [`.env.example`](.env.example). Docker Compose define las suyas y no lee `.env`.
+
+| Variable | Descripción | Ejemplo |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | Clave de firma criptográfica de Django. En producción, un valor largo y aleatorio. | `change-me-in-production` |
+| `DJANGO_DEBUG` | Modo debug, API navegable y cookies sin `Secure`. `False` en producción. | `True` |
+| `DJANGO_ALLOWED_HOSTS` | Hosts que sirve Django, separados por coma. | `localhost,127.0.0.1,backend` |
+| `DATABASE_URL` | URL de PostgreSQL de la base de la app. | `postgres://flock:flock@localhost:5432/flock` |
+| `CSRF_TRUSTED_ORIGINS` | Orígenes que pueden hacer requests protegidos por CSRF (el frontend). | `http://localhost:5173` |
+| `AUTH_THROTTLE_RATE` | Máximo de intentos de login/registro por cliente (sintaxis de DRF). | `10/min` |
+| `VITE_API_PROXY_TARGET` | Hacia dónde el servidor de Vite redirige `/api`. | `http://localhost:8000` |
+| `E2E_DATABASE_URL` | Base que la suite de Playwright borra y vuelve a cargar en cada corrida. | `postgres://flock:flock@localhost:5432/flock_e2e` |
+
+### Credenciales de prueba
+
+Todos los usuarios del seed tienen la contraseña **`password123`**.
+
+| Email | Username | Notas |
+|---|---|---|
+| `demo@flock.dev` | `demo` | Timeline completo y notificaciones sin leer. Todavía no sigue a `marta` ni a `lucia`, así podés probar seguir a alguien. |
+| `ana@flock.dev` | `ana` | Frontend engineer; sigue y menciona a `demo` |
+| `juan@flock.dev` | `juan` | Backend engineer |
+
+Otros: `marta`, `lucas`, `sofia`, `diego`, `valen`, `tomas`, `camila`, `nico`, `lucia` (todos `@flock.dev`).
+
+---
+
+## Decisiones técnicas
+
+### Stack: por qué Django + DRF + React
+
+- **Django + DRF.** Django trae lo que este challenge necesita: ORM con migraciones, hasheo de contraseñas, sesiones, protección CSRF, admin y cliente de tests. DRF suma serializers, permisos, paginación y rate limiting. Con menos infraestructura que escribir y mantener, el tiempo se fue a features y tests.
+- **Por qué no FastAPI.** Es más liviano y async, pero SQLAlchemy, Alembic, autenticación, sesiones y fixtures de test habría que armarlos a mano. Es más código propio para escribir y cubrir con tests, sin ningún beneficio a esta escala.
+- **Por qué no Java / Spring Boot.** Java es el background del autor, y Spring Boot es excelente para servicios grandes y de larga vida. Para un alcance de 72 horas habría costado mucha más ceremonia:
+  - entidades, DTOs y mappers;
+  - repositorios y la cadena de filtros de seguridad;
+  - configuración verbosa y ciclos de build/test más lentos.
+
+  Con Python el ciclo de iteración es más corto (editar → testear en segundos), y eso también hace más rápido dirigir y revisar el desarrollo asistido por IA. El stack no se evalúa; la ejecución sí, así que elegimos lo que maximizaba la ejecución en el tiempo disponible.
+- **React + TypeScript + Vite + TanStack Query + Tailwind.**
+  - TypeScript deja explícito el contrato de la API (`src/api/types.ts`).
+  - TanStack Query resuelve caché, scroll infinito, polling y actualizaciones optimistas.
+  - Tailwind hace natural el mobile-first: las clases sin prefijo son los estilos de celular, y `sm:`/`lg:` agregan los layouts más grandes encima.
+- **PostgreSQL.** Es relacional y nos da lo que aprovechamos: índices parciales, constraints únicos con `NULLS NOT DISTINCT` y check constraints.
+
+### Arquitectura
+
+```
+backend/apps/
+  accounts/       User propio (login por email, @username), endpoints de auth, sesión que devuelve 401
+  tweets/         Tweet, Like, parser de menciones, consultas del timeline
+  social/         grafo de follows, perfiles, seguidores/seguidos, búsqueda, sugerencias
+  notifications/  modelo Notification + servicios (follow/like/mención), lista/no leídas/marcar leídas
+  core/           clases de paginación, health check, comando seed
+frontend/src/
+  api/            cliente fetch tipado (maneja CSRF) + un módulo por recurso
+  features/       auth, tweets, profile, search, notifications (página + sus componentes)
+  components/     UI compartida y el layout responsive
+```
+
+- **Vistas finas y reglas de negocio en `services.py`.** Seguir, dar like, crear un tweet con sus menciones, y notificar o retirar una notificación son funciones comunes. Se testean sin HTTP y el seed las reutiliza. No hay señales de Django: los efectos secundarios quedan explícitos donde se llaman.
+- Cada feature empezó como una **spec escrita** en [`docs/specs/`](docs/specs) (contrato de API, reglas, criterios de aceptación y, después, una sección de UI) antes de cualquier test o código. Ver el [documento de diseño](docs/superpowers/specs/2026-12-18-twitter-clone-design.md) y el [plan de implementación](docs/superpowers/plans/2026-12-18-twitter-clone.md).
+
+### Timeline y grafo de follows
+
+- **Grafo de follows:** una tabla `Follow(follower → following)`, que es una lista de aristas dirigidas.
+  - Un constraint único en `(follower, following)` evita duplicados, y un check constraint en la base prohíbe seguirse a uno mismo.
+  - Un índice en `(following, created_at)` resuelve "mis seguidores, los más nuevos primero".
+- **Timeline: fan-out on read** (se calcula al leer). Una sola consulta, resuelta con un índice `(author_id, created_at DESC, id DESC)`:
+
+  ```sql
+  WHERE author_id = :me OR author_id IN (SELECT following_id FROM social_follow WHERE follower_id = :me)
+  ORDER BY created_at DESC, id DESC
+  ```
+
+  Siempre es consistente (dejar de seguir o borrar un tweet se refleja en el momento), no necesita workers en segundo plano y es rápido a este tamaño.
+- **Engagement en la misma consulta.** `like_count` y `liked_by_me` son anotaciones SQL (`COUNT` + `EXISTS`), así que no hay consultas N+1. Hay tests que verifican la cantidad de queries.
+- **Paginación por cursor** sobre `(created_at, id)`. Los tweets que se publican mientras scrolleás no pueden correr las páginas siguientes, así que el scroll infinito nunca muestra tweets repetidos ni salteados (con offset pasaría). Hay un test que inserta un tweet entre dos pedidos de página.
+- **Cómo escalaría:** fan-out on **write** (timelines precalculados por usuario, por ejemplo listas en Redis) para cuentas comunes, con un **híbrido** para cuentas famosas, cuyos tweets se mezclarían al leer. Eso requiere workers asíncronos más backfill y limpieza al seguir, dejar de seguir y borrar. A este tamaño no vale la pena, así que queda documentado en lugar de construido.
+
+### Autenticación
+
+- **Autenticación propia por sesión sobre el framework de auth de Django**, sin ningún servicio de autenticación de terceros.
+  - `email` es el identificador de login y `username` es el nombre público. Los dos son únicos sin distinguir mayúsculas (índices únicos sobre `LOWER()`).
+  - Las contraseñas se hashean con PBKDF2 y pasan por los validadores de Django (largo, contraseñas comunes, solo números, similitud).
+- **Cookie de sesión httpOnly** (`SameSite=Lax`, `Secure` fuera de debug). El token nunca es legible desde JavaScript, a diferencia de un JWT en `localStorage`, y el logout realmente termina la sesión en el servidor.
+- **CSRF:** la SPA lee la cookie `csrftoken` y la devuelve en el header `X-CSRFToken` en los requests que modifican datos, incluidos login y registro. El setup de desarrollo es de un solo origen (proxy de Vite), así que no hay CORS.
+- **401 vs 403:** una pequeña subclase de `SessionAuthentication` hace que DRF responda **401** a los requests anónimos. La SPA trata cualquier 401 como "sesión vencida": limpia el estado, redirige a `/login` y después te devuelve a la página donde estabas.
+- **Protección contra fuerza bruta:** login y registro tienen rate limiting (`10/min` por defecto). Los errores de login son genéricos, así que no revelan si un email está registrado.
+- **Por qué no JWT:** habría que decidir dónde guardarlo (exposición a XSS), rotar refresh tokens y mantener una lista de revocación, que es complejidad que una app web de un solo origen no necesita.
+
+### Notificaciones (bonus): decisiones de diseño
+
+El enunciado lo deja "intencionalmente ambiguo". Qué decidimos y por qué (el detalle completo está en la [spec 07](docs/specs/07-notifications.md)):
+
+- **Eventos:** nuevo seguidor, like en tu tweet y @mención en un tweet nuevo.
+- **Sin autonotificaciones:** darle like a tu propio tweet o mencionarte a vos mismo no genera nada.
+- **Sin duplicados:** un constraint único en `(recipient, actor, verb, tweet)` con `NULLS NOT DISTINCT`, así like → unlike → like no puede generar dos notificaciones.
+- **Deshacer retira:** dejar de seguir o sacar el like borra la notificación, y borrar un tweet borra en cascada sus notificaciones.
+- **Las menciones** usan la misma regex en backend y frontend, tienen un máximo de 10 por tweet (anti-spam) y solo notifican a usuarios existentes.
+- **Entrega por polling** (el contador de no leídas cada 30 s), no WebSockets/SSE. Es más simple de operar (sin servidor ASGI ni conexiones abiertas) y de testear, y una demora de 30 s está bien para este producto.
+- **Estado de lectura:** abrir la página marca todo como leído, pero en esa visita las filas nuevas siguen resaltadas.
+
+### Estrategia de testing
+
+| Capa | Herramientas | Qué cubre |
+|---|---|---|
+| Unitarios de backend | pytest, factory_boy | Constraints de modelos (unicidad sin distinguir mayúsculas, auto-follow, tweets vacíos), validadores, parser de menciones, servicios (idempotencia, notificaciones), seed |
+| Integración de backend | `APIClient` de DRF contra PostgreSQL real | Cada endpoint: camino feliz, 400/401/403/404/429, paginación correcta, cantidad de queries |
+| Backend estilo E2E | `APIClient(enforce_csrf_checks=True)` | csrf → registro → me → logout → login → me, pasando por la sesión y el CSRF reales |
+| Integración de frontend | Vitest, Testing Library, MSW | Rutas y providers reales contra una red simulada: login/registro/redirecciones/sesión vencida, publicar (incluido el conteo de emoji), paginación del timeline, likes optimistas con rollback, follow, búsqueda, notificaciones, polling del contador |
+| End-to-end | Playwright (Django + Vite + PostgreSQL reales) | Registro → logout → login; publicar; seguir desde la búsqueda → tweets en el home; like; contador de notificaciones; navegación en **tamaño celular** |
+
+El test de Playwright en tamaño celular encontró un bug real que jsdom no podía ver: la navegación inferior estaba oculta en celulares. Se arregló en su propio commit.
+
+### Trade-offs y limitaciones conocidas
+
+- No hay respuestas, retweets, citas, hashtags, imágenes, mensajes directos, verificación de email, recuperación de contraseña ni cambio de username (fuera de alcance).
+- Las notificaciones se consultan por polling, no se empujan.
+- La búsqueda usa `ILIKE '%q%'`, que no puede usar un índice B-tree. A escala agregaríamos un índice GIN con `pg_trgm` o un motor de búsqueda.
+- Elegimos fan-out on read por consistencia y simplicidad (arriba está cómo escalaría).
+- El setup de Docker es un stack de **desarrollo** (`runserver` de Django y el servidor de desarrollo de Vite). En producción usaríamos gunicorn detrás de un reverse proxy, un build estático del frontend, `DEBUG=False` y secretos reales.
+- El contador de likes se calcula con `COUNT` en cada lectura. Con mucho tráfico, el siguiente paso sería un contador desnormalizado.
+
+---
+
+## Herramientas de IA y cómo las usamos
+
+El proyecto se construyó con **Claude Code** (la CLI de programación agéntica de Anthropic) usando el modelo **Claude Opus 5.5** (`claude-opus-5-5`), dirigido por el autor. El flujo de trabajo:
+
+1. **Brainstorming → documento de diseño.** El challenge se convirtió en un diseño mediante una sesión de preguntas y respuestas: stack, transporte de auth, modelo de timeline, features bonus y semántica de las notificaciones. Un agente revisor independiente leyó el diseño como si fuera a construirlo y marcó los huecos; las respuestas volvieron al [documento de diseño](docs/superpowers/specs/2026-12-18-twitter-clone-design.md).
+2. **Plan de implementación.** El diseño se convirtió en un [plan de 23 tareas](docs/superpowers/plans/2026-12-18-twitter-clone.md) con las interfaces fijadas (nombres, firmas, formato de los payloads), los tests exactos de cada tarea y una lista de "foco de revisión" con los casos borde que más probablemente le fallen a un usuario real (estabilidad del cursor, identidad sin distinguir mayúsculas, largo con emoji, doble click, sesión vencida).
+3. **Ejecución guiada por specs y por tests.** Para cada feature: commit de la spec, commit de los tests que fallan y después commit de la implementación que los hace pasar. Por eso el historial alterna `docs(spec)`, `test(...)` y `feat(...)`.
+4. **Revisión humana.** El autor tomó las decisiones de producto y arquitectura, revisó los commits y dirigió las correcciones. Los desvíos respecto del plan quedaron registrados como decisiones explícitas.
+
+### Estrategia de ejecución: por qué no usamos un subagente por tarea
+
+Claude Code puede trabajar con **desarrollo guiado por subagentes**: cada tarea la implementa un agente nuevo, y otro agente revisor la aprueba antes de pasar a la siguiente. **Ese sería el setup ideal**, porque da:
+
+- **Contexto nuevo en cada tarea:** las últimas tareas no corren sobre un contexto largo y compactado, así que no se desvían de las decisiones del principio.
+- **Una revisión independiente en cada tarea:** los errores se detectan antes de que las tareas siguientes se construyan encima.
+- **Paralelismo:** las tareas independientes se pueden trabajar al mismo tiempo.
+
+**No** lo usamos, por **costo y tiempo**. Cada subagente vuelve a leer el código desde cero, lo que cuesta unas 2–3 veces más tokens y más tiempo real, y esto se hizo con una suscripción individual dentro de una ventana de 72 horas.
+
+En cambio, el plan se ejecutó **inline**, en una sola sesión de agente, y lo compensamos con:
+
+- un plan completamente especificado, con las interfaces fijadas;
+- TDD estricto como control en cada tarea (cada test se vio fallar antes de que existiera el código);
+- un registro de avance que sobrevive a la compactación del contexto;
+- una revisión final de todo el código, hecha por un agente con contexto nuevo.
+
+Con más presupuesto pasaríamos a la ejecución con subagentes sin cambiar el plan.
