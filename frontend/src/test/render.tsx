@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { render, type RenderResult } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 
 import { AuthProvider } from '../features/auth/AuthProvider'
+import { createQueryClient } from '../lib/queryClient'
 import { AppRoutes } from '../routes'
 
 export interface RenderOptions {
@@ -12,8 +13,9 @@ export interface RenderOptions {
 }
 
 export function createTestQueryClient(): QueryClient {
-  return new QueryClient({
-    defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } },
+  return createQueryClient({
+    queries: { retry: false, gcTime: Infinity },
+    mutations: { retry: false },
   })
 }
 

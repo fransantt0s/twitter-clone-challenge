@@ -1,12 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router-dom'
 
 import { AuthProvider } from './features/auth/AuthProvider'
+import { createQueryClient } from './lib/queryClient'
 import { AppRoutes } from './routes'
 
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 15_000, refetchOnWindowFocus: false } },
-})
+const queryClient = createQueryClient()
 
 export default function App() {
   return (
