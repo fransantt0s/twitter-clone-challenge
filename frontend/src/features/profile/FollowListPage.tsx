@@ -6,6 +6,7 @@ import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { Spinner } from '../../components/Spinner'
 import { nextQuery } from '../../lib/pagination'
+import { uniqueBy } from '../../lib/uniqueBy'
 import { followListKey } from './queryKeys'
 import { UserRow } from './UserRow'
 
@@ -33,7 +34,7 @@ export function FollowListPage({ kind }: { kind: 'followers' | 'following' }) {
     </NavLink>
   )
 
-  const users = list.data?.pages.flatMap((page) => page.results) ?? []
+  const users = uniqueBy(list.data?.pages.flatMap((page) => page.results) ?? [], (u) => u.username)
 
   return (
     <section>

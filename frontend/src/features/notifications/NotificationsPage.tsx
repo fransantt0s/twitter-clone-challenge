@@ -10,6 +10,7 @@ import { AtIcon, HeartIcon, UserIcon } from '../../components/icons'
 import { PageHeader } from '../../components/PageHeader'
 import { Spinner } from '../../components/Spinner'
 import { nextQuery } from '../../lib/pagination'
+import { uniqueBy } from '../../lib/uniqueBy'
 import { relativeTime } from '../../lib/time'
 import { unreadCountKey } from './useUnreadCount'
 
@@ -59,14 +60,21 @@ export function NotificationsPage() {
     staleTime: 0,
   })
 
-  // Visiting the page reads everything: clear the badge, but keep this visit's highlights.
+  // Visiting the page reads what it shows: mark up to the newest id we received (anything
+  // newer arrived after loading and stays unread), then refresh the badge from the server.
+  const newestId = list.data?.pages[0]?.results[0]?.id
   useEffect(() => {
-    if (!list.isSuccess || marked.current) return
+    if (newestId === undefined || marked.current) return
     marked.current = true
-    void markAllRead().then(() => queryClient.setQueryData(unreadCountKey, { count: 0 }))
-  }, [list.isSuccess, queryClient])
+    void markAllRead(newestId).then(() =>
+      queryClient.invalidateQueries({ queryKey: unreadCountKey }),
+    )
+  }, [newestId, queryClient])
 
-  const notifications = list.data?.pages.flatMap((page) => page.results) ?? []
+  const notifications = uniqueBy(
+    list.data?.pages.flatMap((page) => page.results) ?? [],
+    (n) => n.id,
+  )
 
   return (
     <section>

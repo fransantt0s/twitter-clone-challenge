@@ -1,6 +1,6 @@
 import { http, HttpResponse, type RequestHandler } from 'msw'
 
-import type { CursorPage, Page, Tweet } from '../api/types'
+import type { CursorPage, Page } from '../api/types'
 import {
   db,
   demoUser,

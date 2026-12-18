@@ -1,7 +1,9 @@
 import { apiFetch } from './client'
-import type { Notification, Page } from './types'
+import type { CursorPage, Notification } from './types'
 
 export const fetchNotifications = (query: string | null) =>
-  apiFetch<Page<Notification>>(`/notifications/${query ?? ''}`)
+  apiFetch<CursorPage<Notification>>(`/notifications/${query ?? ''}`)
 export const fetchUnreadCount = () => apiFetch<{ count: number }>('/notifications/unread-count/')
-export const markAllRead = () => apiFetch<void>('/notifications/mark-read/', { method: 'POST' })
+/** Marks read only what the user has seen: everything up to and including `upToId`. */
+export const markAllRead = (upToId: number) =>
+  apiFetch<void>('/notifications/mark-read/', { method: 'POST', body: { up_to_id: upToId } })

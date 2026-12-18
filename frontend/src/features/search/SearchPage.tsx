@@ -7,6 +7,7 @@ import { Button } from '../../components/Button'
 import { PageHeader } from '../../components/PageHeader'
 import { Spinner } from '../../components/Spinner'
 import { nextQuery } from '../../lib/pagination'
+import { uniqueBy } from '../../lib/uniqueBy'
 import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import { UserRow } from '../profile/UserRow'
 
@@ -39,7 +40,10 @@ export function SearchPage() {
     getNextPageParam: (page) => nextQuery(page.next),
     enabled: q.length > 0,
   })
-  const users = results.data?.pages.flatMap((page) => page.results) ?? []
+  const users = uniqueBy(
+    results.data?.pages.flatMap((page) => page.results) ?? [],
+    (u) => u.username,
+  )
 
   return (
     <section>
