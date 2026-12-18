@@ -51,8 +51,20 @@ export const db: {
   users: UserRecord[]
   follows: { follower: string; following: string }[]
   notifications: Notification[]
+  /** Tweet ids the logged-in user saved, most recently saved first. */
+  bookmarks: number[]
   failLikes: boolean
-} = { me: null, tweets: [], users: baseUsers(), follows: [], notifications: [], failLikes: false }
+  failBookmarks: boolean
+} = {
+  me: null,
+  tweets: [],
+  users: baseUsers(),
+  follows: [],
+  notifications: [],
+  bookmarks: [],
+  failLikes: false,
+  failBookmarks: false,
+}
 
 let nextId = 1
 
@@ -62,7 +74,9 @@ export function resetDb(): void {
   db.users = baseUsers()
   db.follows = []
   db.notifications = []
+  db.bookmarks = []
   db.failLikes = false
+  db.failBookmarks = false
   nextId = 1
 }
 
@@ -130,6 +144,7 @@ export function makeTweet(overrides: Partial<Tweet> & { minutesAgo?: number } = 
     image: null,
     like_count: 0,
     liked_by_me: false,
+    bookmarked_by_me: false,
     is_own: false,
     ...rest,
   }

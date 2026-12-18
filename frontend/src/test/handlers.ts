@@ -190,6 +190,24 @@ export const handlers: RequestHandler[] = [
     return new HttpResponse(null, { status: 204 })
   }),
 
+  http.post(api('/tweets/:id/bookmark/'), ({ params }) => {
+    if (db.failBookmarks) return HttpResponse.json({ detail: 'boom' }, { status: 500 })
+    const id = Number(params.id)
+    if (!db.bookmarks.includes(id)) db.bookmarks.unshift(id)
+    Object.assign(findTweet(params.id)!, { bookmarked_by_me: true })
+    return HttpResponse.json({ bookmarked_by_me: true })
+  }),
+  http.delete(api('/tweets/:id/bookmark/'), ({ params }) => {
+    if (db.failBookmarks) return HttpResponse.json({ detail: 'boom' }, { status: 500 })
+    db.bookmarks = db.bookmarks.filter((id) => id !== Number(params.id))
+    Object.assign(findTweet(params.id)!, { bookmarked_by_me: false })
+    return HttpResponse.json({ bookmarked_by_me: false })
+  }),
+  http.get(api('/bookmarks/'), ({ request }) => {
+    const saved = db.bookmarks.map((id) => ({ ...findTweet(id)!, bookmarked_by_me: true }))
+    return HttpResponse.json(cursorPage(saved, request, '/bookmarks/'))
+  }),
+
   http.get(api('/timeline/'), ({ request }) =>
     HttpResponse.json(cursorPage(db.tweets, request, '/timeline/')),
   ),
