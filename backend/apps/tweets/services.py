@@ -1,21 +1,24 @@
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Exists, IntegerField, OuterRef, Q, QuerySet, Subquery
 from django.db.models.functions import Coalesce
 from rest_framework.exceptions import PermissionDenied
 
 from apps.accounts.models import User
+from apps.core.images import delete_stored
 from apps.notifications.models import Verb
 from apps.notifications.services import notify, retract
+from apps.tweets.images import render_tweet_image
 from apps.tweets.mentions import extract_mentions
 from apps.tweets.models import TWEET_MAX_LENGTH, Like, Tweet
 
 
-def clean_tweet_text(text: str) -> str:
+def clean_tweet_text(text: str, *, allow_empty: bool = False) -> str:
     """Trim and validate tweet text. Length is counted in Unicode code points."""
     cleaned = text.strip()
-    if not cleaned:
-        raise ValidationError("Tweet text cannot be empty.", code="blank")
+    if not cleaned and not allow_empty:
+        raise ValidationError("Add some text or an image.", code="blank")
     if len(cleaned) > TWEET_MAX_LENGTH:
         raise ValidationError(
             f"Tweets can be at most {TWEET_MAX_LENGTH} characters.", code="max_length"
@@ -24,8 +27,20 @@ def clean_tweet_text(text: str) -> str:
 
 
 @transaction.atomic
-def create_tweet(*, author: User, text: str) -> Tweet:
-    tweet = Tweet.objects.create(author=author, text=clean_tweet_text(text))
+def create_tweet(*, author: User, text: str, image: UploadedFile | None = None) -> Tweet:
+    """Create a tweet with text, an image, or both. Errors are keyed by field."""
+    try:
+        cleaned = clean_tweet_text(text, allow_empty=image is not None)
+    except ValidationError as exc:
+        raise ValidationError({"text": exc.messages}) from exc
+    tweet = Tweet(author=author, text=cleaned)
+    if image is not None:
+        try:
+            content, tweet.image_width, tweet.image_height = render_tweet_image(image)
+        except ValidationError as exc:
+            raise ValidationError({"image": exc.messages}) from exc
+        tweet.image.save(content.name, content, save=False)
+    tweet.save()
     _notify_mentions(tweet)
     return tweet
 
@@ -44,7 +59,10 @@ def _notify_mentions(tweet: Tweet) -> None:
 def delete_tweet(*, user: User, tweet: Tweet) -> None:
     if tweet.author_id != user.id:
         raise PermissionDenied("You can only delete your own tweets.")
+    image = tweet.image.name and Tweet(image=tweet.image.name).image
     tweet.delete()
+    if image:  # remove the file only once the row is really gone
+        transaction.on_commit(lambda: delete_stored(image))
 
 
 def with_engagement(queryset: QuerySet[Tweet], viewer: User) -> QuerySet[Tweet]:

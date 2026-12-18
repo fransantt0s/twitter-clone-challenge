@@ -11,7 +11,11 @@ class Tweet(models.Model):
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tweets"
     )
-    text = models.CharField(max_length=TWEET_MAX_LENGTH)
+    text = models.CharField(max_length=TWEET_MAX_LENGTH, blank=True)
+    # Optional single attachment, written by apps.tweets.images (dimensions avoid layout shift).
+    image = models.ImageField(upload_to="tweets/", blank=True)
+    image_width = models.PositiveIntegerField(null=True, blank=True)
+    image_height = models.PositiveIntegerField(null=True, blank=True)
     # A plain default (not auto_now_add) so the seed can backdate tweets.
     created_at = models.DateTimeField(default=timezone.now)
 
@@ -22,8 +26,10 @@ class Tweet(models.Model):
             models.Index(fields=["-created_at", "-id"], name="tweet_recent_idx"),
         ]
         constraints = [
+            # A tweet needs text, an image, or both.
             models.CheckConstraint(
-                condition=GreaterThan(Length("text"), 0), name="tweets_tweet_text_not_empty"
+                condition=models.Q(GreaterThan(Length("text"), 0)) | ~models.Q(image=""),
+                name="tweets_tweet_text_or_image",
             ),
         ]
 

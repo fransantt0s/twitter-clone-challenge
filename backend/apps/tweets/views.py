@@ -1,6 +1,9 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import ListAPIView
+from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -22,10 +25,20 @@ from apps.tweets.services import (
 
 
 class TweetCreateView(APIView):
+    # JSON for text-only tweets, multipart when an image is attached.
+    parser_classes = [JSONParser, MultiPartParser]
+
     def post(self, request: Request) -> Response:
         serializer = TweetCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        tweet = create_tweet(author=request.user, text=serializer.validated_data["text"])
+        try:
+            tweet = create_tweet(
+                author=request.user,
+                text=serializer.validated_data["text"],
+                image=serializer.validated_data.get("image"),
+            )
+        except DjangoValidationError as exc:
+            raise ValidationError(exc.message_dict) from exc
         return Response(
             TweetSerializer(tweet, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
