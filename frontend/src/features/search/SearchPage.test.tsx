@@ -8,7 +8,7 @@ async function openSearch(route = '/search') {
   loginAs()
   const utils = renderApp(route)
   const main = within(await screen.findByRole('main'))
-  return { ...utils, main, input: await main.findByRole('searchbox', { name: 'Search users' }) }
+  return { ...utils, main, input: await main.findByRole('searchbox', { name: 'Search' }) }
 }
 
 describe('SearchPage', () => {

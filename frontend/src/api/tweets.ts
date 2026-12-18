@@ -30,3 +30,9 @@ export const bookmarkTweet = (id: number) =>
   apiFetch<{ bookmarked_by_me: boolean }>(`/tweets/${id}/bookmark/`, { method: 'POST' })
 export const unbookmarkTweet = (id: number) =>
   apiFetch<{ bookmarked_by_me: boolean }>(`/tweets/${id}/bookmark/`, { method: 'DELETE' })
+
+export const searchTweets = (q: string, query: string | null) => {
+  const params = new URLSearchParams(query ?? '')
+  params.set('q', q)
+  return apiFetch<CursorPage<Tweet>>(`/tweets/search/?${params.toString()}`)
+}
