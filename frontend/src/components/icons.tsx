@@ -49,8 +49,12 @@ export const FeatherIcon = (p: IconProps) => (
     <path d="M16 8 2 22M17.5 15H9" />
   </Icon>
 )
-export const HeartIcon = ({ filled, ...p }: IconProps & { filled?: boolean }) => (
-  <Icon {...p} fill={filled ? 'currentColor' : 'none'} className="h-5 w-5">
+export const HeartIcon = ({
+  filled,
+  className = 'h-5 w-5',
+  ...p
+}: IconProps & { filled?: boolean }) => (
+  <Icon {...p} fill={filled ? 'currentColor' : 'none'} className={className}>
     <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z" />
   </Icon>
 )

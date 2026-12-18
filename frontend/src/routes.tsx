@@ -4,6 +4,7 @@ import { AppLayout } from './components/layout/AppLayout'
 import { LoginPage } from './features/auth/LoginPage'
 import { RegisterPage } from './features/auth/RegisterPage'
 import { RedirectIfAuthenticated, RequireAuth } from './features/auth/RequireAuth'
+import { NotificationsPage } from './features/notifications/NotificationsPage'
 import { EditProfilePage } from './features/profile/EditProfilePage'
 import { FollowListPage } from './features/profile/FollowListPage'
 import { ProfilePage } from './features/profile/ProfilePage'
@@ -21,6 +22,7 @@ export function AppRoutes() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/settings/profile" element={<EditProfilePage />} />
           <Route path="/:username" element={<ProfilePage />} />
           <Route path="/:username/followers" element={<FollowListPage kind="followers" />} />

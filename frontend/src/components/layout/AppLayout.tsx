@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom'
 
 import { useAuth } from '../../features/auth/useAuth'
+import { useUnreadCount } from '../../features/notifications/useUnreadCount'
 import { WhoToFollow } from '../../features/profile/WhoToFollow'
 import { FeatherIcon } from '../icons'
 import { AccountMenu } from './AccountMenu'
@@ -9,6 +10,7 @@ import { RightSidebar } from './RightSidebar'
 
 export function AppLayout() {
   const { user } = useAuth()
+  const unreadCount = useUnreadCount(Boolean(user))
   if (!user) return null
 
   return (
@@ -25,7 +27,7 @@ export function AppLayout() {
           <span className="hidden lg:inline">Flock</span>
           <span className="sr-only">Flock home</span>
         </Link>
-        <PrimaryNav username={user.username} unreadCount={0} />
+        <PrimaryNav username={user.username} unreadCount={unreadCount} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col border-slate-200 sm:max-w-[600px] sm:border-x">

@@ -47,12 +47,10 @@ describe('NotificationsPage', () => {
     addNotification()
     addNotification({ actor: juan })
     loginAs()
-    renderApp('/')
+    const { user } = renderApp('/')
     const nav = within(await screen.findByRole('navigation', { name: 'Primary' }))
-    const link = await nav.findByRole('link', { name: 'Notifications (2 unread)' })
 
-    const { default: userEvent } = await import('@testing-library/user-event')
-    await userEvent.click(link)
+    await user.click(await nav.findByRole('link', { name: 'Notifications (2 unread)' }))
 
     expect(await nav.findByRole('link', { name: 'Notifications' })).toBeInTheDocument()
     expect(db.notifications.every((n) => n.read)).toBe(true)
