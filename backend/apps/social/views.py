@@ -6,13 +6,15 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.core.pagination import StandardPagination
-from apps.social.serializers import ProfileSerializer, UserListSerializer
+from apps.social.serializers import ProfileSerializer, SearchQuerySerializer, UserListSerializer
 from apps.social.services import (
     annotate_profile_counts,
     follow_user,
     follower_count,
     followers_of,
     following_of,
+    search_users,
+    suggested_users,
     unfollow_user,
 )
 
@@ -54,3 +56,19 @@ class FollowingView(ListAPIView):
 
     def get_queryset(self):
         return following_of(get_user_or_404(self.kwargs["username"]), viewer=self.request.user)
+
+
+class UserSearchView(ListAPIView):
+    serializer_class = UserListSerializer
+    pagination_class = StandardPagination
+
+    def get_queryset(self):
+        params = SearchQuerySerializer(data=self.request.query_params)
+        params.is_valid(raise_exception=True)
+        return search_users(viewer=self.request.user, query=params.validated_data["q"])
+
+
+class SuggestionsView(APIView):
+    def get(self, request: Request) -> Response:
+        users = suggested_users(viewer=request.user)
+        return Response(UserListSerializer(users, many=True).data)

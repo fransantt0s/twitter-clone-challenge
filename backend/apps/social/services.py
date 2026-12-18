@@ -1,6 +1,6 @@
 from django.db import IntegrityError, models, transaction
-from django.db.models import Count, Exists, OuterRef, QuerySet, Subquery
-from django.db.models.functions import Coalesce
+from django.db.models import Case, Count, Exists, OuterRef, Q, QuerySet, Subquery, Value, When
+from django.db.models.functions import Coalesce, Lower
 from rest_framework.exceptions import ValidationError
 
 from apps.accounts.models import User
@@ -68,3 +68,26 @@ def following_of(user: User, viewer: User) -> QuerySet[User]:
         "-follower_set__created_at", "-id"
     )
     return annotate_relationship(users, viewer)
+
+
+def search_users(*, viewer: User, query: str) -> QuerySet[User]:
+    """Case-insensitive match on username or display name; username prefixes rank first."""
+    users = (
+        User.objects.filter(Q(username__icontains=query) | Q(display_name__icontains=query))
+        .exclude(pk=viewer.pk)
+        .annotate(rank=Case(When(username__istartswith=query, then=Value(0)), default=Value(1)))
+        .order_by("rank", Lower("username"))
+    )
+    return annotate_relationship(users, viewer)
+
+
+def suggested_users(*, viewer: User, limit: int = 5) -> QuerySet[User]:
+    """Most-followed users the viewer doesn't follow yet."""
+    already_followed = Follow.objects.filter(follower=viewer).values("following")
+    users = (
+        User.objects.exclude(pk=viewer.pk)
+        .exclude(pk__in=already_followed)
+        .annotate(popularity=_count(Follow.objects.all(), "following"))
+        .order_by("-popularity", Lower("username"))
+    )
+    return annotate_relationship(users, viewer)[:limit]

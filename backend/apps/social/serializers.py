@@ -38,3 +38,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     def get_is_me(self, obj: User) -> bool:
         return obj.pk == self.context["request"].user.pk
+
+
+class SearchQuerySerializer(serializers.Serializer):
+    q = serializers.CharField(max_length=50, trim_whitespace=True)
