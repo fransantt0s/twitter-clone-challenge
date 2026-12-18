@@ -22,7 +22,7 @@ LIMIT 21;           -- cursor page
 ## Pagination: cursor-based
 - Ordering `(-created_at, -id)`, 20 per page. The response is `{next, previous, results}`; `next` is an opaque URL with a `cursor` param.
 - A cursor encodes a **position**, not an offset: tweets posted while you scroll don't shift later pages, so there are no duplicates or gaps (offset pagination would repeat tweets).
-- `-id` breaks ties between tweets created in the same instant.
+- `-id` orders ties between tweets created in the same instant; DRF disambiguates tied positions with an offset inside the cursor.
 
 ## API contract
 | Method & path | Auth | Success | Errors |

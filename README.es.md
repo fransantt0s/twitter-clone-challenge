@@ -14,7 +14,7 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 - **Bonus, notificaciones:** eventos de follow, like y @mención, con contador de no leídas.
 - **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
 
-**Tests:** 147 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 77 tests de integración de frontend (96,6% de líneas) y 9 tests end-to-end con Playwright (desktop y celular).
+**Tests:** 151 tests de backend (98,8% de cobertura; el CI falla por debajo de 85%), 81 tests de integración de frontend (96,8% de líneas) y 9 tests end-to-end con Playwright (desktop y celular).
 
 ---
 
@@ -210,7 +210,7 @@ frontend/src/
 
   Siempre es consistente (dejar de seguir o borrar un tweet se refleja en el momento), no necesita workers en segundo plano y es rápido a este tamaño.
 - **Engagement en la misma consulta.** `like_count` y `liked_by_me` son anotaciones SQL (`COUNT` + `EXISTS`), así que no hay consultas N+1. Hay tests que verifican la cantidad de queries.
-- **Paginación por cursor** sobre `(created_at, id)`. Los tweets que se publican mientras scrolleás no pueden correr las páginas siguientes, así que el scroll infinito nunca muestra tweets repetidos ni salteados (con offset pasaría). Hay un test que inserta un tweet entre dos pedidos de página.
+- **Paginación por cursor** (los más nuevos primero; los empates se ordenan por `id`). El cursor guarda una posición sobre `created_at`, así que los tweets que se publican mientras scrolleás no pueden correr las páginas siguientes: el scroll infinito nunca muestra tweets repetidos ni salteados (con offset pasaría). Hay un test que inserta un tweet entre dos pedidos de página. Las notificaciones usan la misma paginación por cursor, por el mismo motivo.
 - **Cómo escalaría:** fan-out on **write** (timelines precalculados por usuario, por ejemplo listas en Redis) para cuentas comunes, con un **híbrido** para cuentas famosas, cuyos tweets se mezclarían al leer. Eso requiere workers asíncronos más backfill y limpieza al seguir, dejar de seguir y borrar. A este tamaño no vale la pena, así que queda documentado en lugar de construido.
 
 ### Autenticación
@@ -234,7 +234,7 @@ El enunciado lo deja "intencionalmente ambiguo". Qué decidimos y por qué (el d
 - **Deshacer retira:** dejar de seguir o sacar el like borra la notificación, y borrar un tweet borra en cascada sus notificaciones.
 - **Las menciones** usan la misma regex en backend y frontend, tienen un máximo de 10 por tweet (anti-spam) y solo notifican a usuarios existentes.
 - **Entrega por polling** (el contador de no leídas cada 30 s), no WebSockets/SSE. Es más simple de operar (sin servidor ASGI ni conexiones abiertas) y de testear, y una demora de 30 s está bien para este producto.
-- **Estado de lectura:** abrir la página marca todo como leído, pero en esa visita las filas nuevas siguen resaltadas.
+- **Estado de lectura:** abrir la página marca como leído todo **hasta la notificación más nueva que cargó** (`up_to_id`), así una que llegue mientras tanto queda sin leer. En esa visita, las filas nuevas siguen resaltadas.
 
 ### Estrategia de testing
 

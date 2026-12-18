@@ -14,7 +14,7 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 - **Bonus, notifications:** follow, like and @mention events, with an unread badge.
 - **Bonus, Docker Compose:** the whole stack comes up with one command.
 
-**Tests:** 147 backend tests (98.6% coverage, CI fails below 85%), 77 frontend integration tests (96.6% line coverage) and 9 Playwright end-to-end tests (desktop and mobile).
+**Tests:** 151 backend tests (98.8% coverage, CI fails below 85%), 81 frontend integration tests (96.8% line coverage) and 9 Playwright end-to-end tests (desktop and mobile).
 
 ---
 
@@ -210,7 +210,7 @@ frontend/src/
 
   It's always consistent (unfollowing or deleting a tweet shows up immediately), needs no background workers, and is fast at this size.
 - **Engagement in the same query.** `like_count` and `liked_by_me` are SQL annotations (`COUNT` + `EXISTS`), so there are no N+1 queries. Tests assert the number of queries.
-- **Cursor pagination** on `(created_at, id)`. Tweets posted while you scroll can't shift later pages, so infinite scroll never shows duplicates or gaps (offset pagination would). There's a test that inserts a tweet between page requests.
+- **Cursor pagination** (newest first, ties ordered by `id`). The cursor encodes a position on `created_at`, so tweets posted while you scroll can't shift later pages: infinite scroll never shows duplicates or gaps (offset pagination would). There's a test that inserts a tweet between page requests. Notifications use the same cursor pagination, for the same reason.
 - **How it would scale:** fan-out on **write** (precomputed per-user timelines, e.g. Redis lists) for regular accounts, with a **hybrid** for celebrity accounts, whose tweets would be merged at read time. That needs async workers plus backfill and cleanup on follow, unfollow and delete. It isn't worth it at this size, so it's documented rather than built.
 
 ### Authentication
@@ -234,7 +234,7 @@ The brief calls this "intentionally ambiguous". What we decided, and why (full r
 - **Undo retracts:** unfollowing or unliking deletes the notification, and deleting a tweet cascades to its notifications.
 - **Mentions** use the same regex on backend and frontend, are capped at 10 per tweet (anti-spam) and only notify existing users.
 - **Delivery by polling** (the unread count every 30 s), not WebSockets/SSE. That's simpler to run (no ASGI server or long-lived connections) and to test, and a 30 s delay is fine for this product.
-- **Read state:** opening the page marks all as read, while this visit's rows keep their highlight.
+- **Read state:** opening the page marks as read everything **up to the newest notification it loaded** (`up_to_id`), so one that arrives in the meantime stays unread. This visit's rows keep their highlight.
 
 ### Testing strategy
 
