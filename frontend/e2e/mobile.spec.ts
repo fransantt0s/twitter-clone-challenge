@@ -14,7 +14,7 @@ test('bottom navigation works on a phone viewport', async ({ page }) => {
   expect(box!.width).toBe(viewport.width)
 
   await nav.getByRole('link', { name: 'Search' }).click()
-  await expect(page.getByRole('searchbox', { name: 'Search users' })).toBeVisible()
+  await expect(page.getByRole('searchbox', { name: 'Search', exact: true })).toBeVisible()
 
   await nav.getByRole('link', { name: /Notifications/ }).click()
   await expect(page).toHaveURL('/notifications')
