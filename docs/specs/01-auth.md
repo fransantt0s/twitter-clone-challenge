@@ -47,3 +47,13 @@ Reserved usernames (they clash with frontend routes `/:username`):
 - [ ] After logout, `GET /me/` returns 401.
 - [ ] The full flow (csrf → register → me → logout → login → me) works with CSRF enforced.
 - [ ] The 11th login attempt within a minute returns 429.
+
+## UI
+- **Routes:** `/login` and `/register` are public; every other route sits behind a `RequireAuth` guard.
+- **Boot:** the app calls `GET /api/auth/csrf/` and then `GET /api/auth/me/`. A spinner shows until auth state is known. A 401 means "anonymous".
+- **Guard:** anonymous users are redirected to `/login`, remembering where they were headed (`state.from`). After a successful login or registration they land there (default `/`).
+- **Session expiry:** any 401 from any API call clears auth state, so the guard sends the user to `/login`. After logging in they come back to the page they were on.
+- **Login page:** heading "Log in"; fields "Email" and "Password"; button "Log in"; link "Create an account". A failed login shows "Invalid email or password." in an alert.
+- **Register page:** heading "Create your account"; fields "Email", "Username", "Display name" and "Password"; button "Sign up". API field errors are shown under each field.
+- **Logout:** a "Log out" button calls the API, clears state and shows `/login`.
+- The submit button is disabled while the request is in flight.
