@@ -1,14 +1,9 @@
-import { Button } from '../../components/Button'
-import { useAuth } from '../auth/useAuth'
-
 export function HomePage() {
-  const { logout } = useAuth()
   return (
-    <section className="p-4">
-      <h1 className="text-xl font-bold">Home</h1>
-      <Button variant="outline" onClick={() => void logout()}>
-        Log out
-      </Button>
+    <section>
+      <h1 className="sticky top-0 z-10 hidden border-b border-slate-200 bg-white/95 px-4 py-3 text-xl font-bold backdrop-blur sm:block">
+        Home
+      </h1>
     </section>
   )
 }

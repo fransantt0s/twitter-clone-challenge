@@ -37,8 +37,9 @@ describe('AppLayout', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Account menu' }))
 
-    expect(screen.getByText('@demo')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Edit profile' })).toHaveAttribute(
+    const menu = screen.getByRole('dialog', { name: 'Account options' })
+    expect(within(menu).getByText('@demo')).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Edit profile' })).toHaveAttribute(
       'href',
       '/settings/profile',
     )
