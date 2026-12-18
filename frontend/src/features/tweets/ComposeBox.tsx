@@ -7,7 +7,7 @@ import { Button } from '../../components/Button'
 import { fieldErrors } from '../../lib/errors'
 import { TWEET_MAX_LENGTH, tweetLength } from '../../lib/tweetLength'
 import { useAuth } from '../auth/useAuth'
-import { homeFeedKey, prependToFeed } from './feedCache'
+import { homeFeedKey, prependToFeed, userFeedKey } from './feedCache'
 
 export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const { user } = useAuth()
@@ -25,6 +25,7 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
     onSuccess: (tweet) => {
       setText('')
       prependToFeed(queryClient, homeFeedKey, tweet)
+      prependToFeed(queryClient, userFeedKey(tweet.author.username), tweet)
       void queryClient.invalidateQueries({ queryKey: ['profile'] })
     },
   })
