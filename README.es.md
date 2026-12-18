@@ -5,16 +5,44 @@
 Flock es un clon full-stack de Twitter/X construido para un challenge técnico de 72 horas:
 **Django + Django REST Framework + PostgreSQL** en el backend y **React + TypeScript + Vite** en el frontend.
 
-**Funcionalidades**
-- **Cuentas:** registro, login y logout con autenticación propia por cookie de sesión; perfil con username único, bio y una **foto de perfil** que podés subir (hasta entonces se muestran las iniciales). Tocando una foto de perfil se ve en tamaño completo.
-- **Tweets:** publicar (280 caracteres, contando bien los emoji) con **autocompletado de @menciones**, borrar los propios y un timeline de la gente que seguís con scroll infinito.
-- **Social:** seguir/dejar de seguir, like/unlike con contador en vivo, listas de seguidores y seguidos, y **guardados** privados (bookmarks, para leer después).
-- **Búsqueda:** **personas** por nombre o username, y **tweets** por sus palabras (búsqueda de texto completo de PostgreSQL: frases, `OR`, `-excluir`), más sugerencias de "a quién seguir".
-- **Responsive:** mobile-first (barra inferior en celular → barra de íconos en tablet → barra lateral completa en desktop).
-- **Modo oscuro:** sigue al sistema operativo por defecto, o elegís Claro/Oscuro desde el menú de cuenta; sin destello blanco al cargar.
-- **Bonus, notificaciones:** eventos de follow, like y @mención, con contador de no leídas.
-- **Bonus, Docker Compose:** todo el stack se levanta con un solo comando.
-- **Bonus, subida de imágenes:** adjuntá una imagen a un tweet (o publicá solo una imagen); tocándola se ve en tamaño completo.
+**Repositorio:** https://github.com/fransantt0s/twitter-clone-challenge
+
+### Funcionalidades obligatorias (todas implementadas)
+- **Autenticación:** registro, login y logout con autenticación propia por cookie de sesión (sin servicios de terceros), rutas protegidas, y perfil con username único, bio y avatar.
+- **Tweets:** publicar hasta 280 caracteres (un emoji cuenta como uno), borrar los propios, y un timeline de la gente que seguís con scroll infinito (paginación por cursor).
+- **Social:** seguir/dejar de seguir, like/unlike con contador visible, listas de seguidores y seguidos en cada perfil.
+- **Búsqueda:** usuarios por nombre o username.
+- **Responsive, mobile-first:** barra inferior en celular (< 640px), barra de íconos en tablet (640–1024px) y barra lateral completa en desktop (> 1024px).
+
+### Bonus del enunciado (3 de 5)
+| Bonus | Qué construimos | Spec |
+|---|---|---|
+| **Notificaciones** | Eventos de follow, like y @mención; sin duplicados; se retiran al deshacer; sin autonotificaciones; contador de no leídas consultado cada 30 s; al abrir la página se marca como leído solo lo que viste | [07](docs/specs/07-notifications.md) |
+| **Docker** | `docker compose up --build` levanta PostgreSQL, backend y frontend, y migra y carga datos solo; las imágenes subidas persisten en un volumen | [diseño §13](docs/superpowers/specs/2026-12-18-twitter-clone-design.md) |
+| **Subida de imágenes** | Adjuntar una imagen a un tweet (o publicar solo una imagen). Se valida por su contenido, se achica a ≤ 1600 px sin recortar, se sirve con sus dimensiones (sin saltos de layout) y se abre en grande al tocarla | [10](docs/specs/10-tweet-images.md) |
+
+### Extras más allá del enunciado
+| Extra | Qué hace | Spec |
+|---|---|---|
+| **Fotos de perfil** | Subir, cambiar o quitar tu foto. Se guarda en versiones cuadradas de 96 px y 800 px (respetando la orientación EXIF), se muestra en todos lados, y las iniciales quedan como respaldo | [09](docs/specs/09-avatars.md) |
+| **Vista ampliada** | Tocando una foto de perfil o la imagen de un tweet se abre en pantalla completa, de forma accesible | [09](docs/specs/09-avatars.md) |
+| **Guardados (bookmarks)** | Guardar tweets en privado para leer después (sin contador ni notificación), ordenados por cuándo los guardaste | [11](docs/specs/11-bookmarks.md) |
+| **Búsqueda de tweets** | Pestañas Personas / Tweets. Los tweets se buscan con **búsqueda de texto completo de PostgreSQL** (palabras enteras, `"frases"`, `OR`, `-excluir`) sobre un índice GIN | [13](docs/specs/13-tweet-search.md) |
+| **Autocompletado de @menciones** | Escribí `@` en el compositor y aparece una lista de sugerencias usable con teclado y lectores de pantalla (combobox ARIA) | [14](docs/specs/14-mention-autocomplete.md) |
+| **Resaltado de menciones en vivo** | Las `@menciones` se ponen azules mientras escribís, con la misma regla que después las convierte en links | [14](docs/specs/14-mention-autocomplete.md) |
+| **Modo oscuro** | Sistema / Claro / Oscuro. Tokens de color semánticos, con un test que prohíbe colores fijos; sin destello blanco al cargar | [12](docs/specs/12-dark-mode.md) |
+| **A quién seguir** | Sugerencias en la barra lateral y en el timeline vacío | [06](docs/specs/06-search.md) |
+
+### Extras de ingeniería
+- **CI en cada push** (GitHub Actions): ruff, pytest con mínimo de cobertura del 85%, eslint, tsc, Vitest con cobertura, y tests end-to-end con Playwright sobre Django + Vite + PostgreSQL reales.
+- **Historial guiado por specs:** cada feature siguió spec → tests que fallan → implementación, cada paso en su propio commit, sin squash. Ver el [documento de diseño](docs/superpowers/specs/2026-12-18-twitter-clone-design.md) y su registro de cambios en la §17.
+- **[Guía de testing](docs/testing.md):** mapea cada archivo de tests con lo que cubre y relaciona cada criterio de aceptación con su test.
+- **Robustez:**
+  - likes, follows y guardados idempotentes (resisten doble click y carreras);
+  - paginación por cursor estable aunque lleguen filas nuevas;
+  - un 400 en vez de un 500 ante registros simultáneos;
+  - tests de cantidad de queries contra N+1;
+  - un test del plan de consulta que mantiene la búsqueda sobre su índice.
 
 **Tests:** 220 tests de backend (98,6% de cobertura; el CI falla por debajo de 85%), 148 tests de integración de frontend (97,2% de líneas) y 17 tests end-to-end con Playwright (desktop y celular).
 
@@ -35,8 +63,8 @@ Flock es un clon full-stack de Twitter/X construido para un challenge técnico d
 ### Inicio rápido con Docker (recomendado)
 
 ```bash
-git clone https://github.com/<tu-usuario>/<este-repo>.git flock
-cd flock
+git clone https://github.com/fransantt0s/twitter-clone-challenge.git
+cd twitter-clone-challenge
 docker compose up --build
 ```
 

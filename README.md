@@ -5,16 +5,44 @@
 Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 **Django + Django REST Framework + PostgreSQL** on the backend, **React + TypeScript + Vite** on the frontend.
 
-**Features**
-- **Accounts:** register, log in and log out with a custom session-cookie auth; profile with a unique username, bio, and a **profile photo** you can upload (initials placeholder until you do). Tap a profile photo to see it full size.
-- **Tweets:** post (280 characters, emoji-aware) with **@mention autocomplete**, delete your own, and a home timeline of people you follow with infinite scroll.
-- **Social:** follow/unfollow, like/unlike with live counters, followers and following lists, and private **bookmarks** (save tweets for later).
-- **Search:** find **people** by name or username, and **tweets** by their words (PostgreSQL full-text search: phrases, `OR`, `-exclude`), plus "Who to follow" suggestions.
-- **Responsive:** mobile-first layout (bottom tab bar on phones → icon rail on tablets → full sidebar on desktop).
-- **Dark mode:** follows your OS by default, or pick Light/Dark from the account menu; no white flash on load.
-- **Bonus, notifications:** follow, like and @mention events, with an unread badge.
-- **Bonus, Docker Compose:** the whole stack comes up with one command.
-- **Bonus, image uploads:** attach an image to a tweet (or post just an image); tap it to see it full size.
+**Repository:** https://github.com/fransantt0s/twitter-clone-challenge
+
+### Required features (all implemented)
+- **Authentication:** register, log in and log out with custom session-cookie auth (no third-party auth), route protection, and a profile with a unique username, bio and avatar.
+- **Tweets:** post up to 280 characters (emoji count as one), delete your own, and a home timeline of the people you follow with infinite scroll (cursor pagination).
+- **Social:** follow/unfollow, like/unlike with visible counters, followers and following lists on every profile.
+- **Search:** find users by name or username.
+- **Responsive, mobile-first:** a bottom tab bar on phones (< 640px), an icon rail on tablets (640–1024px), and a full sidebar on desktop (> 1024px).
+
+### Bonus features from the brief (3 of 5)
+| Bonus | What we built | Spec |
+|---|---|---|
+| **Notifications** | Follow, like and @mention events; deduplicated; retracted when you undo; no self-notifications; unread badge polled every 30 s; opening the page marks as read only what you've seen | [07](docs/specs/07-notifications.md) |
+| **Docker** | `docker compose up --build` brings up PostgreSQL, backend and frontend, migrates and seeds by itself; uploads persist in a volume | [design §13](docs/superpowers/specs/2026-12-18-twitter-clone-design.md) |
+| **Image uploads** | Attach one image to a tweet (or post just an image). It's validated by content, scaled to ≤ 1600 px without cropping, served with its dimensions (no layout shift), and opens full size on tap | [10](docs/specs/10-tweet-images.md) |
+
+### Extras beyond the brief
+| Extra | What it does | Spec |
+|---|---|---|
+| **Profile photos** | Upload, replace or remove your photo. It's stored as 96 px + 800 px square renditions (EXIF-aware), shown everywhere, with initials as the fallback | [09](docs/specs/09-avatars.md) |
+| **Photo preview** | Tap a profile photo or a tweet image to open an accessible full-screen lightbox | [09](docs/specs/09-avatars.md) |
+| **Bookmarks** | Privately save tweets for later (no counter, no notification), listed by when you saved them | [11](docs/specs/11-bookmarks.md) |
+| **Tweet search** | People / Tweets tabs. Tweets are matched with **PostgreSQL full-text search** (whole words, `"phrases"`, `OR`, `-exclude`) over a GIN index | [13](docs/specs/13-tweet-search.md) |
+| **@mention autocomplete** | Type `@` in the composer for a keyboard- and screen-reader-friendly suggestion list (ARIA combobox) | [14](docs/specs/14-mention-autocomplete.md) |
+| **Live mention highlighting** | `@mentions` turn blue while you type, using the same rule that later turns them into links | [14](docs/specs/14-mention-autocomplete.md) |
+| **Dark mode** | System / Light / Dark. Semantic colour tokens, with a test that forbids hard-coded colours; no white flash on load | [12](docs/specs/12-dark-mode.md) |
+| **Who to follow** | Suggestions in the sidebar and in the empty timeline | [06](docs/specs/06-search.md) |
+
+### Engineering extras
+- **CI on every push** (GitHub Actions): ruff, pytest with an 85% coverage gate, eslint, tsc, Vitest with coverage, and Playwright end-to-end tests on real Django + Vite + PostgreSQL.
+- **Spec-driven history:** every feature went spec → failing tests → implementation, each in its own commit, never squashed. See the [design doc](docs/superpowers/specs/2026-12-18-twitter-clone-design.md) and its §17 changelog.
+- **[Testing guide](docs/testing.md):** maps every test file to what it covers, and traces acceptance criteria to tests.
+- **Hardening:**
+  - idempotent likes, follows and bookmarks (safe under double clicks and races);
+  - cursor pagination that stays stable while new rows arrive;
+  - a 400 instead of a 500 on concurrent sign-ups;
+  - query-count tests against N+1;
+  - a query-plan test that keeps search on its index.
 
 **Tests:** 220 backend tests (98.6% coverage, CI fails below 85%), 148 frontend integration tests (97.2% line coverage) and 17 Playwright end-to-end tests (desktop and mobile).
 
@@ -35,8 +63,8 @@ Flock is a full-stack Twitter/X clone built for a 72-hour technical challenge:
 ### Quick start with Docker (recommended)
 
 ```bash
-git clone https://github.com/<your-user>/<this-repo>.git flock
-cd flock
+git clone https://github.com/fransantt0s/twitter-clone-challenge.git
+cd twitter-clone-challenge
 docker compose up --build
 ```
 
