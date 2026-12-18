@@ -1,4 +1,4 @@
-import type { Me, Tweet, UserSummary } from '../api/types'
+import type { Me, Profile, Tweet, UserListItem, UserSummary } from '../api/types'
 
 export const demoUser: Me = {
   username: 'demo',
@@ -9,20 +9,88 @@ export const demoUser: Me = {
 
 export const ana: UserSummary = { username: 'ana', display_name: 'Ana Torres' }
 
-/** In-memory backend state shared by the default MSW handlers. Reset before every test. */
-export const db: { me: Me | null; tweets: Tweet[]; failLikes: boolean } = {
-  me: null,
-  tweets: [],
-  failLikes: false,
+export interface UserRecord extends UserSummary {
+  bio: string
+  date_joined: string
 }
+
+const baseUsers = (): UserRecord[] => [
+  { ...demoUser, date_joined: '2026-01-15T10:00:00Z' },
+  { ...ana, bio: 'Frontend engineer.', date_joined: '2025-03-02T10:00:00Z' },
+  {
+    username: 'juan',
+    display_name: 'Juan Pérez',
+    bio: 'Postgres fan.',
+    date_joined: '2025-05-20T10:00:00Z',
+  },
+  {
+    username: 'marta',
+    display_name: 'Marta Gil',
+    bio: 'Photographer.',
+    date_joined: '2025-07-01T10:00:00Z',
+  },
+]
+
+/** In-memory backend state shared by the default MSW handlers. Reset before every test. */
+export const db: {
+  me: Me | null
+  tweets: Tweet[]
+  users: UserRecord[]
+  follows: { follower: string; following: string }[]
+  failLikes: boolean
+} = { me: null, tweets: [], users: baseUsers(), follows: [], failLikes: false }
 
 let nextId = 1
 
 export function resetDb(): void {
   db.me = null
   db.tweets = []
+  db.users = baseUsers()
+  db.follows = []
   db.failLikes = false
   nextId = 1
+}
+
+export const isFollowing = (follower: string, following: string) =>
+  db.follows.some((f) => f.follower === follower && f.following === following)
+
+export function follow(follower: string, following: string): void {
+  if (!isFollowing(follower, following)) db.follows.push({ follower, following })
+}
+
+export function addUser(user: Partial<UserRecord> & { username: string }): UserRecord {
+  const record = {
+    display_name: user.username,
+    bio: '',
+    date_joined: '2026-01-01T00:00:00Z',
+    ...user,
+  }
+  db.users.push(record)
+  return record
+}
+
+export function toListItem(user: UserRecord): UserListItem {
+  return {
+    username: user.username,
+    display_name: user.display_name,
+    bio: user.bio,
+    is_following: isFollowing(db.me?.username ?? '', user.username),
+  }
+}
+
+export function toProfile(user: UserRecord): Profile {
+  const me = db.me?.username ?? ''
+  return {
+    username: user.username,
+    display_name: user.display_name,
+    bio: user.bio,
+    date_joined: user.date_joined,
+    follower_count: db.follows.filter((f) => f.following === user.username).length,
+    following_count: db.follows.filter((f) => f.follower === user.username).length,
+    tweet_count: db.tweets.filter((t) => t.author.username === user.username).length,
+    is_following: isFollowing(me, user.username),
+    is_me: me === user.username,
+  }
 }
 
 export function loginAs(me: Me = demoUser): Me {

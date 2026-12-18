@@ -1,7 +1,16 @@
 import { http, HttpResponse, type RequestHandler } from 'msw'
 
-import type { CursorPage, Tweet } from '../api/types'
-import { db, demoUser, makeTweet } from './fixtures'
+import type { CursorPage, Page, Tweet } from '../api/types'
+import {
+  db,
+  demoUser,
+  follow,
+  isFollowing,
+  makeTweet,
+  toListItem,
+  toProfile,
+  type UserRecord,
+} from './fixtures'
 
 export const api = (path: string) => `*/api${path}`
 
@@ -18,6 +27,25 @@ function cursorPage(items: Tweet[], request: Request, path: string): CursorPage<
     next: nextOffset < items.length ? `http://backend:8000/api${path}?cursor=${nextOffset}` : null,
   }
 }
+
+/** Fake of DRF page-number pagination. */
+function numberPage<T>(items: T[], request: Request, path: string): Page<T> {
+  const url = new URL(request.url)
+  const page = Number(url.searchParams.get('page') ?? 1)
+  const results = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  url.searchParams.set('page', String(page + 1))
+  return {
+    count: items.length,
+    results,
+    previous: null,
+    next: page * PAGE_SIZE < items.length ? `http://backend:8000/api${path}${url.search}` : null,
+  }
+}
+
+const findUser = (username: unknown): UserRecord | undefined =>
+  db.users.find((u) => u.username.toLowerCase() === String(username).toLowerCase())
+
+const notFound = () => HttpResponse.json({ detail: 'Not found.' }, { status: 404 })
 
 function findTweet(id: string | readonly string[] | undefined) {
   return db.tweets.find((tweet) => tweet.id === Number(id))
@@ -48,6 +76,67 @@ export const handlers: RequestHandler[] = [
   http.post(api('/auth/logout/'), () => {
     db.me = null
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.patch(api('/auth/me/'), async ({ request }) => {
+    const patch = (await request.json()) as { display_name?: string; bio?: string }
+    if (patch.bio !== undefined && patch.bio.length > 160) {
+      return HttpResponse.json(
+        { bio: ['Ensure this field has no more than 160 characters.'] },
+        { status: 400 },
+      )
+    }
+    db.me = { ...db.me!, ...patch }
+    const record = findUser(db.me.username)
+    if (record) Object.assign(record, patch)
+    return HttpResponse.json(db.me)
+  }),
+
+  http.get(api('/users/suggestions/'), () => {
+    const me = db.me?.username ?? ''
+    const candidates = db.users.filter((u) => u.username !== me && !isFollowing(me, u.username))
+    return HttpResponse.json(candidates.slice(0, 5).map(toListItem))
+  }),
+  http.get(api('/users/:username/'), ({ params }) => {
+    const user = findUser(params.username)
+    return user ? HttpResponse.json(toProfile(user)) : notFound()
+  }),
+  http.post(api('/users/:username/follow/'), ({ params }) => {
+    const user = findUser(params.username)
+    if (!user) return notFound()
+    follow(db.me!.username, user.username)
+    return HttpResponse.json({ is_following: true, follower_count: toProfile(user).follower_count })
+  }),
+  http.delete(api('/users/:username/follow/'), ({ params }) => {
+    const user = findUser(params.username)
+    if (!user) return notFound()
+    db.follows = db.follows.filter(
+      (f) => !(f.follower === db.me!.username && f.following === user.username),
+    )
+    return HttpResponse.json({
+      is_following: false,
+      follower_count: toProfile(user).follower_count,
+    })
+  }),
+  http.get(api('/users/:username/followers/'), ({ params, request }) => {
+    const user = findUser(params.username)
+    if (!user) return notFound()
+    const rows = db.follows
+      .filter((f) => f.following === user.username)
+      .map((f) => findUser(f.follower)!)
+    return HttpResponse.json(
+      numberPage(rows.map(toListItem), request, `/users/${user.username}/followers/`),
+    )
+  }),
+  http.get(api('/users/:username/following/'), ({ params, request }) => {
+    const user = findUser(params.username)
+    if (!user) return notFound()
+    const rows = db.follows
+      .filter((f) => f.follower === user.username)
+      .map((f) => findUser(f.following)!)
+    return HttpResponse.json(
+      numberPage(rows.map(toListItem), request, `/users/${user.username}/following/`),
+    )
   }),
 
   http.get(api('/timeline/'), ({ request }) =>
