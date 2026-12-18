@@ -131,6 +131,8 @@ The seed creates 12 users with hand-written bios, 122 tweets spread over the las
 
 CI (GitHub Actions) runs everything on every push: ruff, pytest with the coverage gate, eslint, tsc, Vitest with coverage, and Playwright.
 
+**[`docs/testing.md`](docs/testing.md)** maps every test file to what it covers, traces the acceptance criteria to tests, and shows how to run a single test.
+
 ### Environment variables
 
 All variables are listed in [`.env.example`](.env.example). Docker Compose sets its own values and doesn't read `.env`.
