@@ -12,6 +12,11 @@ test('autocompletes a mention and posts it as a profile link', async ({ page }) 
   await suggestions.getByRole('option', { name: /Marta Gil/ }).click()
   await expect(composer).toHaveValue(`Coffee soon? ${stamp} @marta `)
 
+  // The picked mention is already blue in the composer (live highlight backdrop).
+  const highlighted = page.getByTestId('composer-highlight').locator('[data-mention]')
+  await expect(highlighted).toHaveText('@marta')
+  await expect(highlighted).toHaveCSS('color', 'rgb(29, 155, 240)') // brand-500
+
   // Keyboard path too: a second mention picked with Enter.
   await composer.pressSequentially('and @luc')
   await expect(suggestions.getByRole('option').first()).toContainText('@lucas')
