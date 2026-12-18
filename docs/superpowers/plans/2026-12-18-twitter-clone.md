@@ -545,3 +545,8 @@ Extract `apps/core/images.py`: `load_image(upload, *, max_bytes, max_label) -> P
 
 ### Task 31: Frontend + E2E + docs
 `Tweet.bookmarked_by_me`; `bookmarkTweet` / `unbookmarkTweet` / `fetchBookmarks`; `bookmarksFeedKey = ['feed','bookmarks']`; TweetCard toggle (optimistic, rollback; removing on the Bookmarks page drops the row); `BookmarksPage`; nav item (`hidden sm:flex`) + account-menu link (`sm:hidden`). E2E: bookmark from Home → listed → remove → gone. README/testing/design updated.
+
+## Addendum (post-delivery): dark mode — spec `docs/specs/12-dark-mode.md`
+
+### Task 32: Theme logic + tokens + toggle
+`src/lib/theme.ts`: `type ThemePreference = 'system' | 'light' | 'dark'`, `THEME_STORAGE_KEY = 'flock-theme'`, `readThemePreference()`, `storeThemePreference(p)`, `resolveTheme(p, prefersDark: boolean) -> 'light' | 'dark'`, `applyTheme(t)`. `ThemeProvider` + `useTheme()` (`{preference, resolvedTheme, setPreference}`, live `matchMedia` listener). Inline no-flash script in `index.html`. Tailwind `darkMode: 'class'` with token colours over CSS vars; every component migrated to the tokens. Account menu radio group "Theme". Tests: theme unit tests, toggle integration test, a source-scan test forbidding hard-coded neutral colour classes. E2E: switch to dark, check the computed background, reload, and `colorScheme: 'dark'` emulation with System. Docs updated.
