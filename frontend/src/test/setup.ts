@@ -5,6 +5,19 @@ import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 import { resetDb } from './fixtures'
 import { server } from './server'
 
+// jsdom replaces FormData/File/Blob with its own classes, which Node's fetch (used by MSW)
+// can't serialize: multipart uploads would arrive as "[object FormData]". Use Node's.
+const NodeFormData = (
+  await new Response('x=1', {
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  }).formData()
+).constructor
+Object.assign(globalThis, {
+  FormData: NodeFormData,
+  File: (await import('node:buffer')).File,
+  Blob: (await import('node:buffer')).Blob,
+})
+
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 beforeEach(() => resetDb())
 afterEach(() => {
