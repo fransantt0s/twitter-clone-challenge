@@ -76,3 +76,12 @@ export const ImageIcon = (p: IconProps) => (
     <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
   </Icon>
 )
+export const BookmarkIcon = ({
+  filled,
+  className = 'h-5 w-5',
+  ...p
+}: IconProps & { filled?: boolean }) => (
+  <Icon {...p} fill={filled ? 'currentColor' : 'none'} className={className}>
+    <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+  </Icon>
+)

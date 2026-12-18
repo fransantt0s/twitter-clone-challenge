@@ -23,3 +23,10 @@ export const likeTweet = (id: number) =>
   apiFetch<LikeState>(`/tweets/${id}/like/`, { method: 'POST' })
 export const unlikeTweet = (id: number) =>
   apiFetch<LikeState>(`/tweets/${id}/like/`, { method: 'DELETE' })
+
+export const fetchBookmarks = (query: string | null) =>
+  apiFetch<CursorPage<Tweet>>(`/bookmarks/${query ?? ''}`)
+export const bookmarkTweet = (id: number) =>
+  apiFetch<{ bookmarked_by_me: boolean }>(`/tweets/${id}/bookmark/`, { method: 'POST' })
+export const unbookmarkTweet = (id: number) =>
+  apiFetch<{ bookmarked_by_me: boolean }>(`/tweets/${id}/bookmark/`, { method: 'DELETE' })

@@ -42,6 +42,14 @@ export function AccountMenu() {
           className="absolute right-0 top-12 z-30 w-56 rounded-xl bg-white p-2 shadow-lg ring-1 ring-slate-200 sm:bottom-14 sm:left-0 sm:right-auto sm:top-auto"
         >
           <p className="truncate px-3 py-2 text-sm text-slate-500">@{user.username}</p>
+          {/* On tablet/desktop Bookmarks lives in the left nav instead. */}
+          <Link
+            to="/bookmarks"
+            onClick={() => setOpen(false)}
+            className="block rounded-lg px-3 py-2 text-sm hover:bg-slate-100 sm:hidden"
+          >
+            Bookmarks
+          </Link>
           <Link
             to="/settings/profile"
             onClick={() => setOpen(false)}

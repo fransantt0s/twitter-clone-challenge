@@ -41,6 +41,8 @@ export interface Tweet {
   image: TweetImage | null
   like_count: number
   liked_by_me: boolean
+  /** Private: only ever true for the viewer who saved it. */
+  bookmarked_by_me: boolean
   is_own: boolean
 }
 

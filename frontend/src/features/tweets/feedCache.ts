@@ -8,6 +8,7 @@ export type FeedData = InfiniteData<CursorPage<Tweet>>
 export const FEED_KEY = ['feed'] as const
 export const homeFeedKey = ['feed', 'home'] as const
 export const userFeedKey = (username: string) => ['feed', 'user', username.toLowerCase()] as const
+export const bookmarksFeedKey = ['feed', 'bookmarks'] as const
 
 function mapFeeds(queryClient: QueryClient, fn: (tweets: Tweet[]) => Tweet[]) {
   queryClient.setQueriesData<FeedData>({ queryKey: FEED_KEY }, (data) =>
@@ -31,4 +32,19 @@ export function prependToFeed(queryClient: QueryClient, key: QueryKey, tweet: Tw
     const [first, ...rest] = data.pages
     return { ...data, pages: [{ ...first, results: [tweet, ...first.results] }, ...rest] }
   })
+}
+
+/** Drop a tweet from one specific feed (e.g. Bookmarks after un-saving it). */
+export function removeTweetFromFeed(queryClient: QueryClient, key: QueryKey, id: number) {
+  queryClient.setQueryData<FeedData>(key, (data) =>
+    data
+      ? {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            results: page.results.filter((t) => t.id !== id),
+          })),
+        }
+      : data,
+  )
 }

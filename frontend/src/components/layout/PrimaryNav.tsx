@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
 
-import { BellIcon, HomeIcon, SearchIcon, UserIcon } from '../icons'
+import { BellIcon, BookmarkIcon, HomeIcon, SearchIcon, UserIcon } from '../icons'
 
 interface PrimaryNavProps {
   username: string
@@ -18,12 +18,14 @@ function NavItem({
   icon,
   end,
   badge,
+  className = '',
 }: {
   to: string
   label: string
   icon: ReactNode
   end?: boolean
   badge?: number
+  className?: string
 }) {
   const accessibleName = badge ? `${label} (${badge} unread)` : label
   return (
@@ -34,7 +36,7 @@ function NavItem({
       className={({ isActive }) =>
         `relative flex flex-1 items-center justify-center gap-4 rounded-full p-3 transition-colors hover:bg-slate-100 sm:flex-none lg:justify-start lg:px-4 ${
           isActive ? 'font-bold text-slate-900' : 'text-slate-600'
-        }`
+        } ${className}`
       }
     >
       <span className="relative">
@@ -63,6 +65,13 @@ export function PrimaryNav({ username, unreadCount }: PrimaryNavProps) {
       <NavItem to="/" end label="Home" icon={<HomeIcon />} />
       <NavItem to="/search" label="Search" icon={<SearchIcon />} />
       <NavItem to="/notifications" label="Notifications" icon={<BellIcon />} badge={unreadCount} />
+      {/* Phones reach Bookmarks from the account menu, keeping the tab bar at 4 icons. */}
+      <NavItem
+        to="/bookmarks"
+        label="Bookmarks"
+        icon={<BookmarkIcon className="h-6 w-6" />}
+        className="hidden sm:flex"
+      />
       <NavItem to={`/${username}`} label="Profile" icon={<UserIcon />} end />
     </nav>
   )

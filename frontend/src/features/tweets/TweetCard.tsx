@@ -2,14 +2,25 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { deleteTweet, likeTweet, unlikeTweet } from '../../api/tweets'
+import {
+  bookmarkTweet,
+  deleteTweet,
+  likeTweet,
+  unbookmarkTweet,
+  unlikeTweet,
+} from '../../api/tweets'
 import type { Tweet } from '../../api/types'
 import { Avatar } from '../../components/Avatar'
-import { HeartIcon, TrashIcon } from '../../components/icons'
+import { BookmarkIcon, HeartIcon, TrashIcon } from '../../components/icons'
 import { PhotoPreview } from '../../components/PhotoPreview'
 import { linkifyMentions } from '../../lib/mentions'
 import { relativeTime } from '../../lib/time'
-import { removeTweetFromFeeds, updateTweetInFeeds } from './feedCache'
+import {
+  bookmarksFeedKey,
+  removeTweetFromFeed,
+  removeTweetFromFeeds,
+  updateTweetInFeeds,
+} from './feedCache'
 
 export function TweetCard({ tweet }: { tweet: Tweet }) {
   const queryClient = useQueryClient()
@@ -31,6 +42,21 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
       if (previous) updateTweetInFeeds(queryClient, tweet.id, previous)
     },
     onSuccess: (state) => updateTweetInFeeds(queryClient, tweet.id, state),
+  })
+
+  const bookmark = useMutation({
+    mutationFn: (saved: boolean) => (saved ? unbookmarkTweet(tweet.id) : bookmarkTweet(tweet.id)),
+    onMutate: (saved: boolean) =>
+      updateTweetInFeeds(queryClient, tweet.id, { bookmarked_by_me: !saved }),
+    onError: (_error, saved) =>
+      updateTweetInFeeds(queryClient, tweet.id, { bookmarked_by_me: saved }),
+    onSuccess: ({ bookmarked_by_me }) => {
+      if (bookmarked_by_me) {
+        void queryClient.invalidateQueries({ queryKey: bookmarksFeedKey })
+      } else {
+        removeTweetFromFeed(queryClient, bookmarksFeedKey, tweet.id)
+      }
+    },
   })
 
   const remove = useMutation({
@@ -98,6 +124,18 @@ export function TweetCard({ tweet }: { tweet: Tweet }) {
           >
             <HeartIcon filled={tweet.liked_by_me} />
             <span>{tweet.like_count}</span>
+          </button>
+          <button
+            type="button"
+            aria-label={tweet.bookmarked_by_me ? 'Remove bookmark' : 'Bookmark'}
+            aria-pressed={tweet.bookmarked_by_me}
+            disabled={bookmark.isPending}
+            onClick={() => bookmark.mutate(tweet.bookmarked_by_me)}
+            className={`rounded-full p-2 transition-colors hover:bg-brand-50 hover:text-brand-600 ${
+              tweet.bookmarked_by_me ? 'text-brand-600' : ''
+            }`}
+          >
+            <BookmarkIcon filled={tweet.bookmarked_by_me} />
           </button>
           {tweet.is_own && (
             <button
