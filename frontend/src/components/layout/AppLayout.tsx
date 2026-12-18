@@ -15,11 +15,11 @@ export function AppLayout() {
 
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl">
-      {/* Left column (tablet/desktop): brand + nav rail + account menu */}
-      <div className="hidden sm:relative sm:block sm:w-20 sm:shrink-0 lg:w-64">
+      {/* Left column from sm: brand + nav rail. On phones the nav inside is a fixed bottom bar. */}
+      <div className="sm:relative sm:w-20 sm:shrink-0 lg:w-64">
         <Link
           to="/"
-          className="absolute left-0 right-0 top-3 px-5 text-2xl font-black text-brand-500 lg:px-6"
+          className="absolute left-0 right-0 top-3 hidden px-5 text-2xl font-black text-brand-500 sm:block lg:px-6"
         >
           <span className="lg:hidden" aria-hidden="true">
             F
