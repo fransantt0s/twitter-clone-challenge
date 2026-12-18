@@ -32,3 +32,24 @@ describe('linkifyMentions', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 })
+
+describe('splitMentions', () => {
+  it('splits text into plain and mention segments with the backend boundary rule', async () => {
+    const { splitMentions } = await import('./mentions')
+
+    expect(splitMentions('hola @ana y a@b.com, @juan_p!')).toEqual([
+      { text: 'hola ', mention: false },
+      { text: '@ana', mention: true },
+      { text: ' y a@b.com, ', mention: false },
+      { text: '@juan_p', mention: true },
+      { text: '!', mention: false },
+    ])
+  })
+
+  it('returns a single plain segment when there are no mentions', async () => {
+    const { splitMentions } = await import('./mentions')
+
+    expect(splitMentions('no mentions')).toEqual([{ text: 'no mentions', mention: false }])
+    expect(splitMentions('')).toEqual([])
+  })
+})
