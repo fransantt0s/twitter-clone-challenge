@@ -10,6 +10,8 @@ export default defineConfig({
     host: true,
     port: Number(process.env.VITE_PORT ?? 5173),
     strictPort: true,
+    // Bind mounts from Windows/macOS hosts don't emit file events inside Docker.
+    watch: process.env.VITE_USE_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,
     proxy: {
       // Same-origin proxy: the browser only ever talks to the Vite origin, so the
       // Django session cookie stays first-party and no CORS setup is needed.
