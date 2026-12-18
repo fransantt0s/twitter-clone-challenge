@@ -14,6 +14,8 @@ from apps.tweets.mentions import MAX_MENTIONS, extract_mentions
         ("(@juan_p) rocks!", ["juan_p"]),
         ("trailing punctuation @marta.", ["marta"]),
         ("no mentions here", []),
+        # Parity with the frontend regex: only ASCII handle chars block a match.
+        ("josé@ana", ["ana"]),
     ],
 )
 def test_extract_mentions(text, expected):

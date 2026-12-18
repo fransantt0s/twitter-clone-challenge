@@ -58,7 +58,7 @@ def test_mark_read_sets_count_to_zero(auth_client, user):
 def test_user_only_sees_own_notifications(auth_client, user):
     Notification.objects.create(recipient=UserFactory(), actor=user, verb=Verb.FOLLOW)
 
-    assert auth_client.get(LIST_URL).json()["count"] == 0
+    assert auth_client.get(LIST_URL).json()["results"] == []
     assert auth_client.get(COUNT_URL).json() == {"count": 0}
 
 
@@ -67,3 +67,46 @@ def test_user_only_sees_own_notifications(auth_client, user):
 )
 def test_notifications_require_auth(api_client, method, url):
     assert getattr(api_client, method)(url).status_code == 401
+
+
+def test_mark_read_up_to_id_keeps_newer_notifications_unread(auth_client, user):
+    """A notification arriving after the page loaded must not be silently marked read."""
+    seen = Notification.objects.create(recipient=user, actor=UserFactory(), verb=Verb.FOLLOW)
+    arrived_later = Notification.objects.create(
+        recipient=user, actor=UserFactory(), verb=Verb.FOLLOW
+    )
+
+    response = auth_client.post(MARK_READ_URL, {"up_to_id": seen.id}, format="json")
+
+    assert response.status_code == 204
+    seen.refresh_from_db()
+    arrived_later.refresh_from_db()
+    assert seen.read_at is not None
+    assert arrived_later.read_at is None
+
+
+def test_mark_read_rejects_invalid_up_to_id(auth_client):
+    response = auth_client.post(MARK_READ_URL, {"up_to_id": "abc"}, format="json")
+
+    assert response.status_code == 400
+
+
+def test_notifications_cursor_has_no_duplicates_when_new_ones_arrive(auth_client, user):
+    now = timezone.now()
+    for minutes in range(25):
+        Notification.objects.create(
+            recipient=user,
+            actor=UserFactory(),
+            verb=Verb.FOLLOW,
+            created_at=now - timedelta(minutes=minutes),
+        )
+    page_one = auth_client.get(LIST_URL).json()
+
+    Notification.objects.create(recipient=user, actor=UserFactory(), verb=Verb.FOLLOW)
+    page_two = auth_client.get(page_one["next"]).json()
+
+    first = {n["id"] for n in page_one["results"]}
+    second = {n["id"] for n in page_two["results"]}
+    assert len(first) == 20
+    assert len(second) == 5
+    assert first.isdisjoint(second)
