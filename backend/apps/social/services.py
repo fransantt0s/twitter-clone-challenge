@@ -4,6 +4,8 @@ from django.db.models.functions import Coalesce, Lower
 from rest_framework.exceptions import ValidationError
 
 from apps.accounts.models import User
+from apps.notifications.models import Verb
+from apps.notifications.services import notify, retract
 from apps.social.models import Follow
 from apps.tweets.models import Tweet
 
@@ -17,12 +19,16 @@ def follow_user(*, follower: User, target: User) -> bool:
             _, created = Follow.objects.get_or_create(follower=follower, following=target)
     except IntegrityError:  # a concurrent request created it first
         return False
+    if created:
+        notify(recipient=target, actor=follower, verb=Verb.FOLLOW)
     return created
 
 
 def unfollow_user(*, follower: User, target: User) -> bool:
     """Unfollow `target`. Returns True only if an edge existed (idempotent)."""
     deleted, _ = Follow.objects.filter(follower=follower, following=target).delete()
+    if deleted:
+        retract(recipient=target, actor=follower, verb=Verb.FOLLOW)
     return deleted > 0
 
 

@@ -4,6 +4,9 @@ from django.db.models import Count, Exists, OuterRef, Q, QuerySet
 from rest_framework.exceptions import PermissionDenied
 
 from apps.accounts.models import User
+from apps.notifications.models import Verb
+from apps.notifications.services import notify, retract
+from apps.tweets.mentions import extract_mentions
 from apps.tweets.models import TWEET_MAX_LENGTH, Like, Tweet
 
 
@@ -19,8 +22,22 @@ def clean_tweet_text(text: str) -> str:
     return cleaned
 
 
+@transaction.atomic
 def create_tweet(*, author: User, text: str) -> Tweet:
-    return Tweet.objects.create(author=author, text=clean_tweet_text(text))
+    tweet = Tweet.objects.create(author=author, text=clean_tweet_text(text))
+    _notify_mentions(tweet)
+    return tweet
+
+
+def _notify_mentions(tweet: Tweet) -> None:
+    usernames = extract_mentions(tweet.text)
+    if not usernames:
+        return
+    query = Q()
+    for username in usernames:
+        query |= Q(username__iexact=username)
+    for mentioned in User.objects.filter(query).exclude(pk=tweet.author_id):
+        notify(recipient=mentioned, actor=tweet.author, verb=Verb.MENTION, tweet=tweet)
 
 
 def delete_tweet(*, user: User, tweet: Tweet) -> None:
@@ -44,12 +61,16 @@ def like_tweet(*, user: User, tweet: Tweet) -> bool:
             _, created = Like.objects.get_or_create(user=user, tweet=tweet)
     except IntegrityError:  # a concurrent request created it first
         return False
+    if created:
+        notify(recipient=tweet.author, actor=user, verb=Verb.LIKE, tweet=tweet)
     return created
 
 
 def unlike_tweet(*, user: User, tweet: Tweet) -> bool:
     """Remove a like. Returns True only if a like existed (idempotent)."""
     deleted, _ = Like.objects.filter(user=user, tweet=tweet).delete()
+    if deleted:
+        retract(recipient=tweet.author, actor=user, verb=Verb.LIKE, tweet=tweet)
     return deleted > 0
 
 
