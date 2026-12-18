@@ -74,14 +74,19 @@ def test_notifications_require_auth(api_client, method, url):
     assert getattr(api_client, method)(url).status_code == 401
 
 
-def test_mark_read_up_to_id_keeps_newer_notifications_unread(auth_client, user):
+def test_mark_read_up_to_keeps_newer_notifications_unread(auth_client, user):
     """A notification arriving after the page loaded must not be silently marked read."""
-    seen = Notification.objects.create(recipient=user, actor=UserFactory(), verb=Verb.FOLLOW)
+    now = timezone.now()
+    seen = Notification.objects.create(
+        recipient=user, actor=UserFactory(), verb=Verb.FOLLOW, created_at=now - timedelta(minutes=5)
+    )
     arrived_later = Notification.objects.create(
-        recipient=user, actor=UserFactory(), verb=Verb.FOLLOW
+        recipient=user, actor=UserFactory(), verb=Verb.FOLLOW, created_at=now
     )
 
-    response = auth_client.post(MARK_READ_URL, {"up_to_id": seen.id}, format="json")
+    response = auth_client.post(
+        MARK_READ_URL, {"up_to": seen.created_at.isoformat()}, format="json"
+    )
 
     assert response.status_code == 204
     seen.refresh_from_db()
@@ -90,8 +95,29 @@ def test_mark_read_up_to_id_keeps_newer_notifications_unread(auth_client, user):
     assert arrived_later.read_at is None
 
 
-def test_mark_read_rejects_invalid_up_to_id(auth_client):
-    response = auth_client.post(MARK_READ_URL, {"up_to_id": "abc"}, format="json")
+def test_mark_read_up_to_does_not_depend_on_id_order(auth_client, user):
+    """Regression: ids don't follow time (e.g. backdated seed data). A higher id with an
+    older timestamp is still 'already shown' and must be marked read."""
+    now = timezone.now()
+    newest_shown = Notification.objects.create(
+        recipient=user, actor=UserFactory(), verb=Verb.FOLLOW, created_at=now
+    )
+    older_but_higher_id = Notification.objects.create(
+        recipient=user, actor=UserFactory(), verb=Verb.FOLLOW, created_at=now - timedelta(days=4)
+    )
+    arrived_after_loading = Notification.objects.create(
+        recipient=user, actor=UserFactory(), verb=Verb.FOLLOW, created_at=now + timedelta(minutes=1)
+    )
+    assert older_but_higher_id.id > newest_shown.id
+
+    auth_client.post(MARK_READ_URL, {"up_to": newest_shown.created_at.isoformat()}, format="json")
+
+    unread = Notification.objects.filter(recipient=user, read_at__isnull=True)
+    assert list(unread) == [arrived_after_loading]
+
+
+def test_mark_read_rejects_invalid_up_to(auth_client):
+    response = auth_client.post(MARK_READ_URL, {"up_to": "not-a-date"}, format="json")
 
     assert response.status_code == 400
 
