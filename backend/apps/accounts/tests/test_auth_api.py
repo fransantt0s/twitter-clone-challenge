@@ -38,6 +38,8 @@ def test_register_creates_user_and_logs_in(api_client):
         "email": "ana@example.com",
         "display_name": "Ana Torres",
         "bio": "",
+        "avatar_url": None,
+        "avatar_large_url": None,
     }
     assert api_client.get(ME_URL).status_code == 200
 

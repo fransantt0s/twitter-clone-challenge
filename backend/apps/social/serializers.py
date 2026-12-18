@@ -1,19 +1,20 @@
 from rest_framework import serializers
 
 from apps.accounts.models import User
+from apps.accounts.serializers import AvatarUrlsMixin
 
 
-class UserListSerializer(serializers.ModelSerializer):
+class UserListSerializer(AvatarUrlsMixin, serializers.ModelSerializer):
     """A user row in followers/following/search lists. Needs `annotate_relationship`."""
 
     is_following = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
-        fields = ("username", "display_name", "bio", "is_following")
+        fields = ("username", "display_name", "bio", "is_following", *AvatarUrlsMixin.AVATAR_FIELDS)
 
 
-class ProfileSerializer(serializers.ModelSerializer):
+class ProfileSerializer(AvatarUrlsMixin, serializers.ModelSerializer):
     """Public profile. Needs `annotate_profile_counts`."""
 
     follower_count = serializers.IntegerField(read_only=True)
@@ -34,6 +35,7 @@ class ProfileSerializer(serializers.ModelSerializer):
             "tweet_count",
             "is_following",
             "is_me",
+            *AvatarUrlsMixin.AVATAR_FIELDS,
         )
 
     def get_is_me(self, obj: User) -> bool:

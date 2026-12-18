@@ -77,7 +77,14 @@ def test_followers_list_paginated(auth_client):
     assert body["count"] == 25
     assert len(body["results"]) == 20
     assert body["next"] is not None
-    assert set(body["results"][0]) == {"username", "display_name", "bio", "is_following"}
+    assert set(body["results"][0]) == {
+        "username",
+        "display_name",
+        "bio",
+        "is_following",
+        "avatar_url",
+        "avatar_large_url",
+    }
 
 
 def test_followers_list_newest_first(auth_client):

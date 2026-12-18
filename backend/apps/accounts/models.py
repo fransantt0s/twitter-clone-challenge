@@ -43,6 +43,9 @@ class User(AbstractUser):
     username = models.CharField(max_length=USERNAME_MAX_LENGTH, validators=[validate_username])
     display_name = models.CharField(max_length=50)
     bio = models.CharField(max_length=160, blank=True)
+    # Two renditions written by apps.accounts.avatars; empty means "show initials".
+    avatar = models.ImageField(upload_to="avatars/", blank=True)
+    avatar_large = models.ImageField(upload_to="avatars/", blank=True)
     first_name = None
     last_name = None
 

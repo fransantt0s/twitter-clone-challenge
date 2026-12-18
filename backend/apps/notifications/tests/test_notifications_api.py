@@ -30,7 +30,12 @@ def test_list_notifications_newest_first_with_payload_shape(auth_client, user):
     assert [n["id"] for n in body["results"]] == [newer.id, older.id]
     first = body["results"][0]
     assert first["verb"] == "like"
-    assert first["actor"] == {"username": "actor", "display_name": "The Actor"}
+    assert first["actor"] == {
+        "username": "actor",
+        "display_name": "The Actor",
+        "avatar_url": None,
+        "avatar_large_url": None,
+    }
     assert first["tweet"] == {"id": tweet.id, "text": "my tweet"}
     assert first["read"] is False
     assert body["results"][1]["tweet"] is None

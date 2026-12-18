@@ -6,19 +6,41 @@ from apps.accounts.models import User
 from apps.accounts.validators import validate_username
 
 
-class UserSummarySerializer(serializers.ModelSerializer):
+class AvatarUrlsMixin(serializers.Serializer):
+    """`avatar_url` (96 px) and `avatar_large_url` (800 px), or null when there's no photo.
+
+    Relative `/media/...` URLs: the SPA reaches them through the same origin as the API.
+    """
+
+    avatar_url = serializers.SerializerMethodField()
+    avatar_large_url = serializers.SerializerMethodField()
+
+    AVATAR_FIELDS = ("avatar_url", "avatar_large_url")
+
+    def get_avatar_url(self, obj: User) -> str | None:
+        return obj.avatar.url if obj.avatar else None
+
+    def get_avatar_large_url(self, obj: User) -> str | None:
+        return obj.avatar_large.url if obj.avatar_large else None
+
+
+class UserSummarySerializer(AvatarUrlsMixin, serializers.ModelSerializer):
     """Minimal public identity, embedded in tweets and notifications."""
 
     class Meta:
         model = User
-        fields = ("username", "display_name")
+        fields = ("username", "display_name", *AvatarUrlsMixin.AVATAR_FIELDS)
 
 
-class MeSerializer(serializers.ModelSerializer):
+class MeSerializer(AvatarUrlsMixin, serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("username", "email", "display_name", "bio")
+        fields = ("username", "email", "display_name", "bio", *AvatarUrlsMixin.AVATAR_FIELDS)
         read_only_fields = ("username", "email")
+
+
+class AvatarUploadSerializer(serializers.Serializer):
+    avatar = serializers.ImageField(allow_empty_file=False)
 
 
 class RegisterSerializer(serializers.Serializer):

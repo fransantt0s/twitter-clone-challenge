@@ -105,21 +105,24 @@ def test_render_avatar_rejects_files_over_2mb():
 # --- set / remove (service) -----------------------------------------------------------------
 
 
-def test_replacing_avatar_deletes_previous_files(user):
+def test_replacing_avatar_deletes_previous_files(user, django_capture_on_commit_callbacks):
     set_avatar(user, image_file())
     old_paths = [Path(user.avatar.path), Path(user.avatar_large.path)]
 
-    set_avatar(user, image_file(color=(0, 200, 0)))
+    # Old files are deleted only after the DB commit, so a rollback never loses the photo.
+    with django_capture_on_commit_callbacks(execute=True):
+        set_avatar(user, image_file(color=(0, 200, 0)))
 
     assert all(not p.exists() for p in old_paths)
     assert Path(user.avatar.path).exists()
 
 
-def test_remove_avatar_clears_fields_and_files(user):
+def test_remove_avatar_clears_fields_and_files(user, django_capture_on_commit_callbacks):
     set_avatar(user, image_file())
     paths = [Path(user.avatar.path), Path(user.avatar_large.path)]
 
-    remove_avatar(user)
+    with django_capture_on_commit_callbacks(execute=True):
+        remove_avatar(user)
 
     user.refresh_from_db()
     assert not user.avatar and not user.avatar_large
@@ -167,7 +170,9 @@ def test_delete_avatar_returns_me_without_urls(auth_client, user):
 
 
 def test_avatar_endpoints_require_auth(api_client):
-    assert api_client.put(AVATAR_URL, {"avatar": image_file()}, format="multipart").status_code == 401
+    assert (
+        api_client.put(AVATAR_URL, {"avatar": image_file()}, format="multipart").status_code == 401
+    )
     assert api_client.delete(AVATAR_URL).status_code == 401
 
 

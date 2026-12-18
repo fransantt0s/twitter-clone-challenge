@@ -18,7 +18,12 @@ def test_create_tweet_returns_201_with_author(auth_client, user):
     assert response.status_code == 201
     body = response.json()
     assert body["text"] == "My first tweet"
-    assert body["author"] == {"username": user.username, "display_name": user.display_name}
+    assert body["author"] == {
+        "username": user.username,
+        "display_name": user.display_name,
+        "avatar_url": None,
+        "avatar_large_url": None,
+    }
     assert body["is_own"] is True
     assert body["like_count"] == 0
     assert body["liked_by_me"] is False
