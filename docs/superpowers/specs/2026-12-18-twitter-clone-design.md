@@ -1,7 +1,7 @@
 # Twitter Clone ("Flock") — Design
 
 Date: 2026-12-18
-Status: Draft, pending approval
+Status: Approved (2026-12-18), implemented. Deviations made during the build are listed in §17 "Changes during implementation"; where the two disagree, §17 and the code win.
 
 ## 1. Intent
 
@@ -350,3 +350,51 @@ enough people to have a full timeline and has unread notifications.
   (e.g. `django-environ`), Tailwind version, component breakdown, visual
   styling details, seed content wording, CI caching details, how Playwright
   boots the servers (`webServer` config vs script).
+
+## 17. Changes during implementation
+
+Sections 1–16 are kept as approved, as the record of what was decided up front. This section lists every place where the build departed from them, why, and the commit that made the change.
+
+### Stack and tooling
+| Approved | As built | Why | Commit |
+|---|---|---|---|
+| React 18 | **React 19** | The Vite template default; Testing Library 16, TanStack Query 5 and React Router 6 all support it | `01da22b` |
+| Dev database: local PostgreSQL | Dockerized `postgres:16` on host port **5433** (later, the Compose `db` service) | The local superuser password was unknown, and this avoids touching the author's PostgreSQL 18. The Runbook documents both paths | `012f89e` |
+| — | `@testing-library/jest-dom` pinned to **v6** | v8 requires Vitest 4 as a peer, which conflicts with Vitest 3 | `7c6dfc3` |
+| — | Fast MD5 password hasher **in tests only** | PBKDF2 is deliberately slow: the suite went from 45 s to 2 s | `c59ab2b` |
+| CI on Node 20-based actions | checkout v5, setup-python v6, setup-node v5, upload-artifact v5 | GitHub deprecated Node 20 runners for actions | (`ci: upgrade GitHub Actions…`) |
+
+### Backend
+| Approved (§) | As built | Why | Commit |
+|---|---|---|---|
+| Login/register throttled at 10/min (§8) | Same default, now configurable via **`AUTH_THROTTLE_RATE`** | The E2E suite logs in many times per minute; it runs with `1000/min` | `8eb0ae1` |
+| `POST /notifications/mark-read/` marks all as read (§8, §10) | Accepts **`{up_to_id}`** and marks only notifications with `id <= up_to_id` | Final review: a notification arriving between loading the page and marking it read was marked read without ever being shown | `77f14f8` |
+| Notifications page-number paginated (§15) | **Cursor-paginated** (`-created_at, -id`), like timelines | Final review: new notifications arrive at the top, so page-number "Load more" could repeat rows. Followers, following and search stay page-numbered, and the client dedupes them | `77f14f8`, `0c98028` |
+| Mention regex `(?<![\w@])@…` (§7) | `(?<![A-Za-z0-9_@])@([A-Za-z0-9_]{3,15})`, identical in backend and frontend | Python `\w` is Unicode-aware but JS `\w` is ASCII-only, so `josé@ana` was linked in the UI without notifying anyone | `03b2bf7` |
+| `like_count` via `annotate(Count)` (§7) | **Correlated `COUNT` subquery** | `JOIN` + `GROUP BY` makes Postgres group every candidate tweet before the page `LIMIT` | `b911d02` |
+| "Ties broken by `-id`" (§7, §12 of spec 05) | Wording corrected: DRF's cursor stores a position on `created_at` and an offset for ties; `-id` makes the order of ties deterministic | Documentation accuracy (behaviour unchanged and tested) | `77f14f8` |
+| — | `register_user` maps a DB unique-constraint violation to a **400** field error | Two concurrent sign-ups can both pass the serializer's pre-check; the loser got a 500 | `fdee437` |
+| User-tweets route in `apps/social` (plan) | Lives in `apps/tweets/urls.py` (`users/<username>/tweets/`) | Keeps the view and its route in the app that owns tweets | `97d0290` |
+| — | `GET /users/suggestions/` (added to §8 during planning) | The "Who to follow" sidebar and empty-timeline state needed an endpoint; `suggestions` is a reserved username | `5e33ec3` |
+
+### Seed (§12)
+| Approved | As built | Why | Commit |
+|---|---|---|---|
+| Skip if seeded; `--reset` wipes first | Also **refuses with a clear error** if a seed handle or email belongs to a real account, and runs **`--reset` and the re-seed in one transaction** | Previously this crashed with an `IntegrityError`, and a failure half-way through `--reset` left an empty database | `a6bb162` |
+| — | Notifications **backdated** to just after the event that caused them | They all showed "now" while their tweets were weeks old | `a6bb162` |
+
+### Frontend (§10)
+| Approved | As built | Why | Commit |
+|---|---|---|---|
+| Separate `SideNav` + `BottomNav` | **One `<nav aria-label="Primary">`** whose layout changes with CSS (bottom bar → icon rail → labelled sidebar); one account menu positioned by breakpoint | One set of links for screen readers and tests, with no duplicated DOM | `3e98da7` |
+| — | Primary nav moved out of a `hidden sm:block` wrapper | **Bug caught by the Playwright phone test:** phones had no navigation at all (jsdom ignores CSS, so the integration tests couldn't see it) | `1347b46` |
+| — | Brand logo raised above the nav rail's backdrop blur | Visual check of the screenshots at 375/768/1280 px: the logo was blurred on tablet and desktop | `a1dc8be` |
+| Following someone refreshes the suggestions | Suggestions are **not** refetched after a follow | A just-followed user stays in the card as "Following" instead of vanishing under the cursor | `e6037f5` |
+| Posting updates the home feed | Also prepends to the author's **own profile feed** | Final review: within the 15 s cache window, the profile said N+1 tweets but listed N | `5041287` |
+| Composer focused from an effect | `autoFocus` during mount | The effect raced with rendering on slower CI machines (flaky test) | `20aacc9` |
+| — | Tests build their `QueryClient` from the app's own defaults | Caching bugs (like the one above) didn't reproduce in tests while they used different defaults | (`refactor(frontend): share query client defaults…`) |
+
+### Testing and docs
+- E2E tests run on their own ports (8001/5174) against `flock_e2e`, which is re-seeded every run. The notifications test arranges its own unread mention through the API, so it doesn't depend on test order (`7c6dfc3`).
+- [`docs/testing.md`](../../testing.md) maps every test file to what it covers and traces acceptance criteria to tests (`612de72`).
+- References to the company that issued the challenge were removed from the current docs at the author's request (`066c595`).
