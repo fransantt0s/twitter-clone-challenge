@@ -7,7 +7,7 @@ export async function logIn(page: Page, email = DEMO.email, password = DEMO.pass
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByRole('textbox', { name: "What's happening?" })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: "What's happening?" })).toBeVisible()
 }
 
 export async function logOut(page: Page) {

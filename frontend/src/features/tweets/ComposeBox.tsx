@@ -1,14 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react'
 
 import { createTweet } from '../../api/tweets'
 import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/Button'
 import { ImageIcon } from '../../components/icons'
 import { fieldErrors } from '../../lib/errors'
+import { activeMentionQuery, insertMention } from '../../lib/mentionQuery'
 import { TWEET_MAX_LENGTH, tweetLength } from '../../lib/tweetLength'
 import { useAuth } from '../auth/useAuth'
 import { homeFeedKey, prependToFeed, userFeedKey } from './feedCache'
+import { useMentionSuggestions } from './useMentionSuggestions'
 
 export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const { user } = useAuth()
@@ -18,6 +29,49 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
   const [text, setText] = useState('')
   const [image, setImage] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+
+  // @mention autocomplete (spec 14): caret tracking + an ARIA combobox listbox.
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const listboxId = useId()
+  const [caret, setCaret] = useState(0)
+  const [pendingCaret, setPendingCaret] = useState<number | null>(null)
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [dismissedAt, setDismissedAt] = useState<number | null>(null)
+  const mention = activeMentionQuery(text, caret)
+  const suggestions = useMentionSuggestions(mention?.query ?? null)
+  const suggestionsOpen =
+    mention !== null && suggestions.length > 0 && dismissedAt !== mention.start
+  const activeOption = suggestionsOpen ? Math.min(activeIndex, suggestions.length - 1) : -1
+
+  useEffect(() => setActiveIndex(0), [mention?.query])
+
+  // After inserting a mention, put the caret right after it (once React rendered the text).
+  useLayoutEffect(() => {
+    if (pendingCaret === null || !textareaRef.current) return
+    textareaRef.current.focus()
+    textareaRef.current.setSelectionRange(pendingCaret, pendingCaret)
+    setPendingCaret(null)
+  }, [pendingCaret])
+
+  function pickMention(username: string) {
+    if (!mention) return
+    const next = insertMention(text, mention.start, caret, username)
+    setText(next.text)
+    setCaret(next.caret)
+    setPendingCaret(next.caret)
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (!suggestionsOpen || !mention) return
+    const count = suggestions.length
+    if (event.key === 'ArrowDown') setActiveIndex((activeOption + 1) % count)
+    else if (event.key === 'ArrowUp') setActiveIndex((activeOption - 1 + count) % count)
+    else if (event.key === 'Enter' || event.key === 'Tab')
+      pickMention(suggestions[activeOption].username)
+    else if (event.key === 'Escape') setDismissedAt(mention.start)
+    else return
+    event.preventDefault() // keep Enter from adding a newline and Tab from leaving the field
+  }
 
   useEffect(() => {
     if (!image) return setImagePreview(null)
@@ -65,16 +119,65 @@ export function ComposeBox({ autoFocus = false }: { autoFocus?: boolean }) {
         <label htmlFor={textareaId} className="sr-only">
           What's happening?
         </label>
-        <textarea
-          id={textareaId}
-          // Focus during mount (not in an effect), so it can't race with what renders next.
-          autoFocus={autoFocus}
-          rows={2}
-          placeholder="What's happening?"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          className="w-full resize-none border-0 bg-transparent py-2 text-lg outline-none placeholder:text-fg-muted"
-        />
+        <div className="relative">
+          <textarea
+            id={textareaId}
+            ref={textareaRef}
+            // Focus during mount (not in an effect), so it can't race with what renders next.
+            autoFocus={autoFocus}
+            rows={2}
+            placeholder="What's happening?"
+            value={text}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={suggestionsOpen}
+            aria-controls={listboxId}
+            aria-activedescendant={
+              activeOption >= 0 ? `${listboxId}-option-${activeOption}` : undefined
+            }
+            onChange={(event) => {
+              setText(event.target.value)
+              setCaret(event.target.selectionStart)
+            }}
+            onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
+            onKeyDown={handleKeyDown}
+            className="w-full resize-none border-0 bg-transparent py-2 text-lg outline-none placeholder:text-fg-muted"
+          />
+          {suggestionsOpen && (
+            <ul
+              id={listboxId}
+              role="listbox"
+              aria-label="Suggested users"
+              className="absolute left-0 right-0 top-full z-20 overflow-hidden rounded-xl bg-surface shadow-lg ring-1 ring-line"
+            >
+              {suggestions.map((suggestion, index) => (
+                <li
+                  key={suggestion.username}
+                  id={`${listboxId}-option-${index}`}
+                  role="option"
+                  aria-selected={index === activeOption}
+                  // mousedown would blur the textarea before the click lands.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => pickMention(suggestion.username)}
+                  onMouseEnter={() => setActiveIndex(index)}
+                  className={`flex cursor-pointer items-center gap-3 px-3 py-2 ${
+                    index === activeOption ? 'bg-subtle' : ''
+                  }`}
+                >
+                  <Avatar user={suggestion} size="sm" />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-bold">
+                      {suggestion.display_name}
+                    </span>
+                    <span className="block truncate text-sm text-fg-muted">
+                      @{suggestion.username}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         {error && (
           <p role="alert" className="mb-2 text-sm text-danger">
             {error}

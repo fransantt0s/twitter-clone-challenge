@@ -49,6 +49,6 @@ test.describe('authentication', () => {
   test('session survives a page reload', async ({ page }) => {
     await logIn(page)
     await page.reload()
-    await expect(page.getByRole('textbox', { name: "What's happening?" })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: "What's happening?" })).toBeVisible()
   })
 })

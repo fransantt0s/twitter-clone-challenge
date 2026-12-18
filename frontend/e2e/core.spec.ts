@@ -8,7 +8,7 @@ test.describe('core flows as the demo user', () => {
   test('posts a tweet that appears at the top', async ({ page }) => {
     const text = `Hello from Playwright ${Date.now()}`
 
-    await page.getByRole('textbox', { name: "What's happening?" }).fill(text)
+    await page.getByRole('combobox', { name: "What's happening?" }).fill(text)
     await page.getByRole('button', { name: 'Post' }).click()
 
     await expect(page.getByRole('article').first()).toContainText(text)

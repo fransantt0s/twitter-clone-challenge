@@ -20,7 +20,7 @@ test('bottom navigation works on a phone viewport', async ({ page }) => {
   await expect(page).toHaveURL('/notifications')
 
   await page.getByRole('link', { name: 'Compose tweet' }).click()
-  await expect(page.getByRole('textbox', { name: "What's happening?" })).toBeFocused()
+  await expect(page.getByRole('combobox', { name: "What's happening?" })).toBeFocused()
 
   // No horizontal scrolling on a phone.
   const overflow = await page.evaluate(

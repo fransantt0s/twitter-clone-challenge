@@ -12,7 +12,7 @@ const photo = () => new File(['png-bytes'], 'beach.png', { type: 'image/png' })
 async function openHome() {
   loginAs()
   const utils = renderApp('/')
-  const textbox = await screen.findByRole('textbox', { name: "What's happening?" })
+  const textbox = await screen.findByRole('combobox', { name: "What's happening?" })
   return { ...utils, textbox, post: () => screen.getByRole('button', { name: 'Post' }) }
 }
 

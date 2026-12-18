@@ -12,7 +12,7 @@ test('posts a tweet with an image, shows it scaled and opens it full size', asyn
   await logIn(page)
   const text = `Orange sky ${Date.now()}`
 
-  await page.getByRole('textbox', { name: "What's happening?" }).fill(text)
+  await page.getByRole('combobox', { name: "What's happening?" }).fill(text)
   await page.getByLabel('Add image').setInputFiles({
     name: 'sky.png',
     mimeType: 'image/png',

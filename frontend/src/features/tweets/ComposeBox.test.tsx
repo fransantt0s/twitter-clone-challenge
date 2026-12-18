@@ -10,7 +10,7 @@ import { server } from '../../test/server'
 async function setup() {
   loginAs()
   const utils = renderApp('/')
-  const textbox = await screen.findByRole('textbox', { name: "What's happening?" })
+  const textbox = await screen.findByRole('combobox', { name: "What's happening?" })
   return { ...utils, textbox, post: () => screen.getByRole('button', { name: 'Post' }) }
 }
 
@@ -64,7 +64,7 @@ describe('ComposeBox', () => {
     expect(await screen.findByText('No tweets yet.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Home' }))
-    await user.type(await screen.findByRole('textbox', { name: "What's happening?" }), 'Fresh one')
+    await user.type(await screen.findByRole('combobox', { name: "What's happening?" }), 'Fresh one')
     await user.click(screen.getByRole('button', { name: 'Post' }))
     await screen.findByRole('article')
     await user.click(screen.getByRole('link', { name: 'Profile' }))
@@ -90,7 +90,7 @@ describe('ComposeBox', () => {
     loginAs()
     renderApp('/?compose=1')
 
-    const textbox = await screen.findByRole('textbox', { name: "What's happening?" })
+    const textbox = await screen.findByRole('combobox', { name: "What's happening?" })
     await waitFor(() => expect(textbox).toHaveFocus())
   })
 })
