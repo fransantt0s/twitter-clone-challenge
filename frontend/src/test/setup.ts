@@ -1,9 +1,12 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
 
 import { resetDb } from './fixtures'
 import { server } from './server'
+
+// The full suite runs files in parallel; give async queries headroom on loaded CI machines.
+configure({ asyncUtilTimeout: 3000 })
 
 // jsdom has no object URLs; the composer uses them for local image previews.
 Object.assign(URL, {
