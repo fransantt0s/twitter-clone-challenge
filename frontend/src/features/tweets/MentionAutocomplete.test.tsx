@@ -30,7 +30,8 @@ describe('@mention autocomplete', () => {
     await user.type(textbox, 'hola @an')
     await listbox()
 
-    await user.keyboard('{ArrowDown}{Enter}')
+    // The first option is active by default (as on X); go down and back up, then pick.
+    await user.keyboard('{ArrowDown}{ArrowUp}{Enter}')
 
     expect(textbox).toHaveValue('hola @ana ')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
